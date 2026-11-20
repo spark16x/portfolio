@@ -1,18 +1,15 @@
-import React, {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
-const TOTAL_FRAMES = 100;
-const FPS = 10;
-const FRAME_DURATION = 1000 / FPS;
-const TOTAL_SEQUENCE_DURATION = TOTAL_FRAMES * FRAME_DURATION;
+const VIDEO_PATH = "/assets/video/splash.mp4";
+const AUDIO_PATH = "/audio/spark.mp3";
 const STORAGE_KEY = "has_seen_spark_splash";
 
-const AUDIO_PATH = "/audio/spark.mp3";
+const TOTAL_FRAMES = 100;
+const FALLBACK_DURATION_MS = 9800;
+const EXIT_DURATION_MS = 880;
+const AUDIO_FADE_IN_MS = 280;
+const AUDIO_FADE_OUT_MS = 580;
 
 export default function SplashScreen() {
   const [isVisible, setIsVisible] = useState<boolean>(() => {
@@ -23,21 +20,22 @@ export default function SplashScreen() {
     }
   });
 
+  const [isReady, setIsReady] = useState(false);
   const [isHiding, setIsHiding] = useState(false);
-  const [frameOpacity, setFrameOpacity] = useState(0);
+  const [showHint, setShowHint] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [useCanvasFallback, setUseCanvasFallback] = useState(false);
 
-  const imgRef = useRef<HTMLImageElement | null>(null);
-  const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   const isFinishedRef = useRef(false);
+  const isMutedRef = useRef(false);
   const rafIdRef = useRef<number | null>(null);
-  const imagesRef = useRef<(HTMLImageElement | null)[]>([]);
-  const startTimeRef = useRef<number | null>(null);
-
-  const getFramePath = (number: number) =>
-    `/Frames/frame_${String(number).padStart(3, "0")}.png`;
+  const audioFadeRafRef = useRef<number | null>(null);
+  const exitTimeoutRef = useRef<number | null>(null);
 
   const markSessionStorage = useCallback(() => {
     try {
@@ -47,35 +45,116 @@ export default function SplashScreen() {
     }
   }, []);
 
-  // Start the external MP3 file.
+  const cancelAudioFade = useCallback(() => {
+    if (audioFadeRafRef.current !== null) {
+      cancelAnimationFrame(audioFadeRafRef.current);
+      audioFadeRafRef.current = null;
+    }
+  }, []);
+
+  const rampAudioVolume = useCallback(
+    (targetVolume: number, durationMs: number, onComplete?: () => void) => {
+      const audio = audioRef.current;
+      if (!audio) {
+        onComplete?.();
+        return;
+      }
+
+      cancelAudioFade();
+
+      const startVolume = audio.volume;
+      const startTime = performance.now();
+
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startTime) / Math.max(1, durationMs));
+        // Smooth cubic ease-out curve for natural volume transition
+        const eased = 1 - Math.pow(1 - t, 3);
+        const nextVol = Math.max(
+          0,
+          Math.min(1, startVolume + (targetVolume - startVolume) * eased)
+        );
+
+        try {
+          audio.volume = nextVol;
+        } catch {
+          // Ignore mobile browsers where volume is read-only.
+        }
+
+        if (t < 1) {
+          audioFadeRafRef.current = requestAnimationFrame(step);
+        } else {
+          audioFadeRafRef.current = null;
+          onComplete?.();
+        }
+      };
+
+      audioFadeRafRef.current = requestAnimationFrame(step);
+    },
+    [cancelAudioFade]
+  );
+
   const startAudio = useCallback(() => {
     const audio = audioRef.current;
-
     if (!audio || isFinishedRef.current) return;
 
-    audio.muted = isMuted;
+    audio.muted = isMutedRef.current;
+
+    // Keep audio tightly synced with video playback position
+    const video = videoRef.current;
+    if (video && Number.isFinite(video.currentTime)) {
+      const drift = Math.abs(audio.currentTime - video.currentTime);
+      if (drift > 0.12 && video.currentTime < (audio.duration || 10)) {
+        try {
+          audio.currentTime = video.currentTime;
+        } catch {
+          // Ignore seeking before metadata loads.
+        }
+      }
+    }
 
     if (audio.paused) {
-      void audio.play().catch((error: unknown) => {
-        // Browsers may block playback until user interaction.
-        console.warn("SPARK audio playback was blocked:", error);
-      });
+      try {
+        audio.volume = 0;
+      } catch {
+        // Ignore read-only volume.
+      }
+      void audio
+        .play()
+        .then(() => {
+          if (!isFinishedRef.current && !isMutedRef.current) {
+            rampAudioVolume(1, AUDIO_FADE_IN_MS);
+          }
+        })
+        .catch(() => {
+          // Autoplay with sound may be blocked until first user gesture.
+        });
+    } else if (!isMutedRef.current && audio.volume < 0.99) {
+      rampAudioVolume(1, AUDIO_FADE_IN_MS);
     }
-  }, [isMuted]);
+  }, [rampAudioVolume]);
 
-  // Fade out audio before stopping playback.
-  const stopAudio = useCallback(() => {
+  const fadeOutAndStopAudio = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    audio.pause();
-
-    try {
-      audio.currentTime = 0;
-    } catch {
-      // Ignore media seeking errors.
+    if (audio.paused) {
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // Ignore seeking errors.
+      }
+      return;
     }
-  }, []);
+
+    rampAudioVolume(0, AUDIO_FADE_OUT_MS, () => {
+      audio.pause();
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // Ignore seeking errors.
+      }
+    });
+  }, [rampAudioVolume]);
 
   const toggleMute = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -83,25 +162,30 @@ export default function SplashScreen() {
 
       setIsMuted((previous) => {
         const next = !previous;
+        isMutedRef.current = next;
 
-        if (audioRef.current) {
-          audioRef.current.muted = next;
-          if (!next && audioRef.current.paused && !isFinishedRef.current) {
-            void audioRef.current.play().catch((error: unknown) => {
-              console.warn("SPARK audio playback was blocked:", error);
+        const audio = audioRef.current;
+        if (audio) {
+          if (next) {
+            rampAudioVolume(0, 180, () => {
+              audio.muted = true;
             });
+          } else {
+            audio.muted = false;
+            if (!isFinishedRef.current) {
+              startAudio();
+            }
           }
         }
 
         return next;
       });
     },
-    []
+    [rampAudioVolume, startAudio]
   );
 
   const finishSplash = useCallback(() => {
     if (isFinishedRef.current) return;
-
     isFinishedRef.current = true;
 
     if (rafIdRef.current !== null) {
@@ -109,19 +193,26 @@ export default function SplashScreen() {
       rafIdRef.current = null;
     }
 
-    stopAudio();
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = "scaleX(1)";
+    }
+
+    fadeOutAndStopAudio();
     markSessionStorage();
     setIsHiding(true);
 
-    window.setTimeout(() => {
-      document.body.style.overflow = "";
+    exitTimeoutRef.current = window.setTimeout(() => {
       setIsVisible(false);
-    }, 900);
-  }, [markSessionStorage, stopAudio]);
+    }, EXIT_DURATION_MS);
+  }, [fadeOutAndStopAudio, markSessionStorage]);
 
-  // Keyboard controls.
+  // Prevent background scrolling without toggling body overflow (zero scrollbar layout shift).
   useEffect(() => {
-    if (!isVisible) return;
+    if (!isVisible || isHiding) return;
+
+    const preventScroll = (event: Event) => {
+      event.preventDefault();
+    };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
@@ -131,23 +222,50 @@ export default function SplashScreen() {
       ) {
         event.preventDefault();
         finishSplash();
+        return;
+      }
+
+      if (
+        event.key === "ArrowDown" ||
+        event.key === "ArrowUp" ||
+        event.key === "PageDown" ||
+        event.key === "PageUp" ||
+        event.key === "Home" ||
+        event.key === "End"
+      ) {
+        event.preventDefault();
       }
     };
 
+    window.addEventListener("wheel", preventScroll, { passive: false });
+    window.addEventListener("touchmove", preventScroll, { passive: false });
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      window.removeEventListener("wheel", preventScroll);
+      window.removeEventListener("touchmove", preventScroll);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isVisible, finishSplash]);
+  }, [isVisible, isHiding, finishSplash]);
 
-  // Frame preloading, audio play, and animation playback.
+  // Gentle delayed skip hint fade-in
   useEffect(() => {
     if (!isVisible) return;
 
+    const hintTimer = window.setTimeout(() => {
+      if (!isFinishedRef.current) {
+        setShowHint(true);
+      }
+    }, 1100);
+
+    return () => window.clearTimeout(hintTimer);
+  }, [isVisible]);
+
+  // Primary 60fps hardware-decoded video playback + damped 120Hz progress indicator
+  useEffect(() => {
+    if (!isVisible || useCanvasFallback) return;
+
     isFinishedRef.current = false;
-    startTimeRef.current = null;
-    document.body.style.overflow = "hidden";
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -155,117 +273,200 @@ export default function SplashScreen() {
 
     if (reducedMotion) {
       finishSplash();
-      return () => {
-        document.body.style.overflow = "";
-      };
+      return;
     }
 
-    // Attempt to start audio immediately when splash screen is active
+    const video = videoRef.current;
+    if (!video) return;
+
+    // Attempt autoplay audio immediately and unlock on first gesture if blocked
     startAudio();
+    const unlockAudio = () => startAudio();
+    window.addEventListener("pointerdown", unlockAudio, { once: true });
+    window.addEventListener("keydown", unlockAudio, { once: true });
 
-    // Fallback: start audio on user interaction if autoplay was blocked
-    const handleUserInteraction = () => {
-      startAudio();
-    };
+    let smoothProgress = 0;
+    let lastTimestamp = performance.now();
+    let playbackStarted = false;
 
-    window.addEventListener("pointerdown", handleUserInteraction, { once: true });
-    window.addEventListener("click", handleUserInteraction, { once: true });
-    window.addEventListener("keydown", handleUserInteraction, { once: true });
-
-    const images = new Array<HTMLImageElement | null>(
-      TOTAL_FRAMES
-    ).fill(null);
-
-    imagesRef.current = images;
-
-    let cancelled = false;
-    let currentFrameIndex = -1;
-
-    const loadFrame = (index: number): Promise<void> => {
-      return new Promise((resolve) => {
-        const image = new Image();
-
-        image.onload = () => {
-          if (!cancelled) {
-            images[index] = image;
-
-            // Display the first frame as soon as it loads.
-            if (index === 0 && imgRef.current) {
-              imgRef.current.src = image.src;
-              setFrameOpacity(1);
-            }
-          }
-
-          resolve();
-        };
-
-        image.onerror = () => {
-          console.warn(`Unable to load ${getFramePath(index + 1)}`);
-          resolve();
-        };
-
-        image.src = getFramePath(index + 1);
+    const ensureVideoPlaying = () => {
+      if (isFinishedRef.current || !video) return;
+      video.muted = true;
+      void video.play().catch(() => {
+        // Fallback if video autoplay is somehow rejected
+        setUseCanvasFallback(true);
       });
     };
 
-    // Load the first 10 frames before loading the rest.
-    const preloadFrames = async () => {
-      await Promise.all(
-        Array.from(
-          { length: Math.min(10, TOTAL_FRAMES) },
-          (_, index) => loadFrame(index)
-        )
-      );
-
-      if (cancelled || isFinishedRef.current) return;
-
-      // Continue loading the remaining frames in the background.
-      for (let i = 10; i < TOTAL_FRAMES; i++) {
-        if (cancelled || isFinishedRef.current) break;
-        void loadFrame(i);
+    const handleReady = () => {
+      if (!playbackStarted) {
+        playbackStarted = true;
+        setIsReady(true);
+        ensureVideoPlaying();
+        startAudio();
       }
     };
 
-    void preloadFrames();
+    const handleEnded = () => {
+      finishSplash();
+    };
 
-    // Animation loop: 100 frames at 10 FPS = 10 seconds.
-    const animate = (timestamp: number) => {
-      if (cancelled || isFinishedRef.current) return;
+    const handleError = () => {
+      setUseCanvasFallback(true);
+    };
 
-      if (startTimeRef.current === null) {
-        startTimeRef.current = timestamp;
+    video.addEventListener("loadeddata", handleReady);
+    video.addEventListener("canplay", handleReady);
+    video.addEventListener("playing", handleReady);
+    video.addEventListener("ended", handleEnded);
+    video.addEventListener("error", handleError);
+
+    if (video.readyState >= 2) {
+      handleReady();
+    } else {
+      ensureVideoPlaying();
+    }
+
+    // Frame-rate-independent exponentially smoothed progress loop (GPU scaleX only)
+    const tick = (now: number) => {
+      if (isFinishedRef.current) return;
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
+      lastTimestamp = now;
+
+      const duration =
+        Number.isFinite(video.duration) && video.duration > 0
+          ? video.duration
+          : FALLBACK_DURATION_MS / 1000;
+
+      const targetProgress = Math.min(1, Math.max(0, video.currentTime / duration));
+      // Exponential smoothing prevents stepped video.currentTime ticks on 120Hz screens
+      const factor = 1 - Math.exp(-16 * dt);
+      smoothProgress += (targetProgress - smoothProgress) * factor;
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${smoothProgress.toFixed(5)})`;
       }
 
-      const elapsed = timestamp - startTimeRef.current;
+      // Begin gentle dissolve right as final wordmark settles
+      if (video.ended || (duration > 0 && video.currentTime >= duration - 0.04)) {
+        finishSplash();
+        return;
+      }
 
-      const frameIndex = Math.min(
-        TOTAL_FRAMES - 1,
-        Math.floor(elapsed / FRAME_DURATION)
-      );
+      rafIdRef.current = requestAnimationFrame(tick);
+    };
 
-      if (frameIndex !== currentFrameIndex) {
-        currentFrameIndex = frameIndex;
+    rafIdRef.current = requestAnimationFrame(tick);
 
-        const loadedImage = images[frameIndex];
+    // Safety fallback if video stalls completely
+    const safetyTimer = window.setTimeout(() => {
+      if (!isFinishedRef.current) {
+        finishSplash();
+      }
+    }, FALLBACK_DURATION_MS + 3500);
 
-        if (imgRef.current) {
-          imgRef.current.src =
-            loadedImage?.src || getFramePath(frameIndex + 1);
+    return () => {
+      window.clearTimeout(safetyTimer);
+      window.removeEventListener("pointerdown", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
 
-          setFrameOpacity(1);
+      video.removeEventListener("loadeddata", handleReady);
+      video.removeEventListener("canplay", handleReady);
+      video.removeEventListener("playing", handleReady);
+      video.removeEventListener("ended", handleEnded);
+      video.removeEventListener("error", handleError);
+
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, [isVisible, useCanvasFallback, finishSplash, startAudio]);
+
+  // Resilient GPU-accelerated <canvas> fallback with sub-frame blending if video fails
+  useEffect(() => {
+    if (!isVisible || !useCanvasFallback) return;
+
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d", { alpha: false });
+    if (!canvas || !ctx) return;
+
+    canvas.width = 1280;
+    canvas.height = 720;
+
+    let cancelled = false;
+    const frames = new Array<ImageBitmap | HTMLImageElement | null>(
+      TOTAL_FRAMES
+    ).fill(null);
+
+    const loadFrame = async (index: number) => {
+      const url = `/Frames/frame_${String(index + 1).padStart(3, "0")}.png`;
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        if (cancelled) return;
+        const bitmap = await createImageBitmap(blob);
+        if (cancelled) {
+          bitmap.close();
+          return;
+        }
+        frames[index] = bitmap;
+        if (index === 0) setIsReady(true);
+      } catch {
+        // Ignore individual frame load errors.
+      }
+    };
+
+    const loadAll = async () => {
+      const BATCH = 6;
+      for (let i = 0; i < TOTAL_FRAMES && !cancelled; i += BATCH) {
+        await Promise.all(
+          Array.from(
+            { length: Math.min(BATCH, TOTAL_FRAMES - i) },
+            (_, offset) => loadFrame(i + offset)
+          )
+        );
+      }
+    };
+
+    void loadAll();
+    startAudio();
+
+    let startTime: number | null = null;
+
+    const animate = (now: number) => {
+      if (cancelled || isFinishedRef.current) return;
+      if (startTime === null) startTime = now;
+
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / FALLBACK_DURATION_MS);
+      const exactFrame = progress * (TOTAL_FRAMES - 1);
+      const baseIndex = Math.floor(exactFrame);
+      const nextIndex = Math.min(TOTAL_FRAMES - 1, baseIndex + 1);
+      const blend = exactFrame - baseIndex;
+
+      const baseFrame = frames[baseIndex];
+      const nextFrame = frames[nextIndex];
+
+      if (baseFrame) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(baseFrame, 0, 0, canvas.width, canvas.height);
+
+        if (nextFrame && nextIndex !== baseIndex && blend > 0.005) {
+          ctx.globalAlpha = blend;
+          ctx.drawImage(nextFrame, 0, 0, canvas.width, canvas.height);
+          ctx.globalAlpha = 1;
         }
       }
 
       if (progressBarRef.current) {
-        const progress = Math.min(
-          100,
-          (elapsed / TOTAL_SEQUENCE_DURATION) * 100
-        );
-
-        progressBarRef.current.style.width = `${progress}%`;
+        progressBarRef.current.style.transform = `scaleX(${progress.toFixed(5)})`;
       }
 
-      if (elapsed >= TOTAL_SEQUENCE_DURATION) {
+      if (progress >= 1) {
         finishSplash();
         return;
       }
@@ -275,70 +476,39 @@ export default function SplashScreen() {
 
     rafIdRef.current = requestAnimationFrame(animate);
 
-    // Safety timeout if the animation loop stalls.
-    const fallbackTimeout = window.setTimeout(() => {
-      finishSplash();
-    }, TOTAL_SEQUENCE_DURATION + 3000);
-
     return () => {
       cancelled = true;
-      window.clearTimeout(fallbackTimeout);
-      window.removeEventListener("pointerdown", handleUserInteraction);
-      window.removeEventListener("click", handleUserInteraction);
-      window.removeEventListener("keydown", handleUserInteraction);
-
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
-
-      stopAudio();
-      document.body.style.overflow = "";
+      frames.forEach((f) => {
+        if (f && "close" in f) f.close();
+      });
     };
-  }, [isVisible, finishSplash, startAudio, stopAudio]);
+  }, [isVisible, useCanvasFallback, finishSplash, startAudio]);
+
+  // Cleanup timers and audio on unmount
+  useEffect(() => {
+    return () => {
+      cancelAudioFade();
+      if (exitTimeoutRef.current !== null) {
+        window.clearTimeout(exitTimeoutRef.current);
+      }
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
+    };
+  }, [cancelAudioFade]);
 
   if (!isVisible) return null;
 
   return (
     <>
-      <style>{`
-        @keyframes spark-reveal {
-          0% {
-            opacity: 0;
-            transform: scale(0.92);
-            filter: blur(10px);
-          }
-
-          60% {
-            opacity: 1;
-            filter: blur(0);
-          }
-
-          100% {
-            opacity: 1;
-            transform: scale(1);
-            filter: blur(0);
-          }
-        }
-
-        .spark-brand-reveal {
-          animation: spark-reveal 1200ms
-            cubic-bezier(.16, 1, .3, 1) forwards;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .spark-brand-reveal {
-            animation: none;
-          }
-        }
-      `}</style>
-
-      {/* Custom MP3 soundtrack */}
       <audio
         ref={audioRef}
         src={AUDIO_PATH}
         preload="auto"
-        autoPlay
         loop={false}
         muted={isMuted}
       />
@@ -353,12 +523,14 @@ export default function SplashScreen() {
           fixed inset-0 z-[9999]
           flex items-center justify-center
           bg-black cursor-pointer select-none
-          overflow-hidden
-          transition-opacity duration-[900ms] ease-in-out
+          overflow-hidden touch-none
+          will-change-[opacity,transform,filter]
+          transition-[opacity,transform,filter] duration-[850ms]
+          ease-[cubic-bezier(0.22,1,0.36,1)]
           ${
             isHiding
-              ? "opacity-0 pointer-events-none invisible"
-              : "opacity-100 visible"
+              ? "opacity-0 scale-[1.035] blur-[6px] pointer-events-none"
+              : "opacity-100 scale-100 blur-0"
           }
         `}
       >
@@ -368,16 +540,16 @@ export default function SplashScreen() {
           onClick={toggleMute}
           aria-label={isMuted ? "Unmute splash sound" : "Mute splash sound"}
           title={isMuted ? "Unmute sound" : "Mute sound"}
-          className="
+          className={`
             absolute top-6 right-6 z-20
             p-2.5 rounded-full
-            bg-white/10 hover:bg-white/20
-            border border-white/20
+            bg-white/10 hover:bg-white/20 active:scale-95
+            border border-white/15 hover:border-white/30
             text-white backdrop-blur-md
-            transition-colors duration-200
-            focus:outline-none focus:ring-2
-            focus:ring-white/50
-          "
+            transition-all duration-300 ease-out
+            focus:outline-none focus:ring-2 focus:ring-white/40
+            ${isHiding ? "opacity-0 scale-90" : "opacity-100 scale-100"}
+          `}
         >
           {isMuted ? (
             <VolumeX className="w-5 h-5 text-white/70" />
@@ -386,38 +558,90 @@ export default function SplashScreen() {
           )}
         </button>
 
-        {/* Animation frames */}
-        <img
-          ref={imgRef}
-          id="frame"
-          alt=""
-          draggable={false}
-          style={{ opacity: frameOpacity }}
-          className="
-            absolute inset-0
-            w-full h-full
-            object-contain
-            pointer-events-none select-none
-            transition-opacity duration-100 ease-linear
-          "
-        />
+        {/* Hardware-accelerated 60fps interpolated video (with seamless black blending) */}
+        {!useCanvasFallback ? (
+          <video
+            ref={videoRef}
+            src={VIDEO_PATH}
+            muted
+            playsInline
+            autoPlay
+            preload="auto"
+            disablePictureInPicture
+            disableRemotePlayback
+            aria-hidden="true"
+            className={`
+              absolute inset-0 w-full h-full
+              object-contain mix-blend-screen
+              pointer-events-none select-none
+              transform-gpu will-change-[opacity,transform]
+              transition-[opacity,transform] duration-[600ms]
+              ease-[cubic-bezier(0.22,1,0.36,1)]
+              ${
+                isHiding
+                  ? "opacity-0 scale-[1.04]"
+                  : isReady
+                    ? "opacity-100 scale-100"
+                    : "opacity-0 scale-[1.015]"
+              }
+            `}
+          />
+        ) : (
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className={`
+              absolute inset-0 w-full h-full
+              object-contain pointer-events-none select-none
+              transform-gpu will-change-[opacity,transform]
+              transition-[opacity,transform] duration-[600ms]
+              ease-[cubic-bezier(0.22,1,0.36,1)]
+              ${
+                isHiding
+                  ? "opacity-0 scale-[1.04]"
+                  : isReady
+                    ? "opacity-100 scale-100"
+                    : "opacity-0 scale-[1.015]"
+              }
+            `}
+          />
+        )}
 
-        {/* Progress indicator */}
+        {/* GPU-composited progress bar + subtle skip prompt */}
         <div
-          id="progress"
-          className="
-            absolute bottom-[38px]
-            left-1/2 -translate-x-1/2
-            w-[100px] h-[1px]
-            bg-[#222] overflow-hidden
-            pointer-events-none z-10
-          "
+          className={`
+            absolute bottom-8 left-1/2 -translate-x-1/2 z-10
+            flex flex-col items-center gap-3
+            pointer-events-none
+            transition-opacity duration-500 ease-out
+            ${isHiding ? "opacity-0" : "opacity-100"}
+          `}
         >
           <div
-            ref={progressBarRef}
-            id="progress-bar"
-            className="w-0 h-full bg-white"
-          />
+            id="progress"
+            className="w-[120px] h-[2px] rounded-full bg-white/15 overflow-hidden"
+          >
+            <div
+              ref={progressBarRef}
+              id="progress-bar"
+              style={{ transform: "scaleX(0)" }}
+              className="w-full h-full origin-left bg-white rounded-full will-change-transform shadow-[0_0_8px_rgba(255,255,255,0.85)]"
+            />
+          </div>
+
+          <span
+            className={`
+              text-[11px] tracking-[0.22em] uppercase text-white/40 font-medium
+              transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]
+              ${
+                showHint && !isHiding
+                  ? "opacity-100 translate-y-0"
+                  : "opacity-0 translate-y-1"
+              }
+            `}
+          >
+            Click or press Esc to skip
+          </span>
         </div>
       </div>
     </>
