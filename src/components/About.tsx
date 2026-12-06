@@ -3,12 +3,18 @@ import React from "react";
 import TiltCard from "./TiltCard";
 import { Rocket } from "lucide-react";
 
-export default function About() {
+export interface AboutProps {
+  theme?: "dark" | "light";
+}
+
+export default function About({ theme = "dark" }: AboutProps) {
+  const isDark = theme === "dark";
+
   return (
     <section className="py-xl" id="about">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-xl items-center">
         <div className="space-y-sm">
-          <h2 className="font-headline-lg text-headline-lg">
+          <h2 className="font-headline-lg text-headline-lg text-on-surface">
             About <span className="text-secondary">me</span>
           </h2>
           <div
@@ -23,8 +29,8 @@ export default function About() {
               dashLength={4}
               dashGap={2}
               specks={15}
-              color="#000000"
-              accentColor="#000000"
+              color={isDark ? "#ffffff" : "#000000"}
+              accentColor={isDark ? "#ffffff" : "#000000"}
             />
           </div>
           <h3 className="font-headline-md text-headline-md text-secondary">
@@ -43,7 +49,7 @@ export default function About() {
         </div>
 
         <div className="grid grid-cols-2 gap-md">
-          <TiltCard className="bg-white p-lg rounded-xl border border-outline-variant/30 shadow-sm hover:shadow-md transition-shadow">
+          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all">
             <div className="text-display-xl-mobile font-display-xl-mobile text-primary">
               12th
             </div>
@@ -52,7 +58,7 @@ export default function About() {
             </div>
           </TiltCard>
 
-          <TiltCard className="bg-white p-lg rounded-xl border border-outline-variant/30 shadow-sm hover:shadow-md transition-shadow">
+          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all">
             <div className="text-display-xl-mobile font-display-xl-mobile text-primary">
               AI
             </div>
@@ -61,7 +67,7 @@ export default function About() {
             </div>
           </TiltCard>
 
-          <TiltCard className="bg-white p-lg rounded-xl border border-outline-variant/30 shadow-sm hover:shadow-md transition-shadow">
+          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all">
             <div className="text-display-xl-mobile font-display-xl-mobile text-primary">
               Web
             </div>

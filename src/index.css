@@ -1,5 +1,3 @@
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 @tailwind base;
 @tailwind components;
@@ -12,81 +10,107 @@
   }
 
   body {
-    @apply font-body-md overflow-x-hidden selection:bg-primary selection:text-on-primary bg-background;
+    @apply font-body-md overflow-x-hidden selection:bg-primary selection:text-on-primary bg-background text-on-surface antialiased;
   }
-  .theme {
-    --font-heading: var(--font-sans);
-    --font-sans: "Geist Variable", sans-serif;
-  }
+
   :root {
-    --background: #f5f5f5;
-    --foreground: oklch(0.145 0 0);
-    --card: #f5f5f5;
-    --card-foreground: oklch(0.145 0 0);
-    --popover: #f5f5f5;
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --color-background: #f5f5f5;
+    --color-on-background: #191c1d;
+    --color-surface: #f5f5f5;
+    --color-surface-dim: #d9dadb;
+    --color-surface-bright: #f5f5f5;
+    --color-surface-container-lowest: #ffffff;
+    --color-surface-container-low: #f3f4f5;
+    --color-surface-container: #edeeef;
+    --color-surface-container-high: #e7e8e9;
+    --color-surface-container-highest: #e1e3e4;
+    --color-surface-variant: #e1e3e4;
+    --color-on-surface: #191c1d;
+    --color-on-surface-variant: #4c4546;
+    --color-primary: #000000;
+    --color-on-primary: #ffffff;
+    --color-primary-container: #1b1b1b;
+    --color-on-primary-container: #848484;
+    --color-primary-fixed: #e2e2e2;
+    --color-primary-fixed-dim: #c6c6c6;
+    --color-on-primary-fixed: #1b1b1b;
+    --color-on-primary-fixed-variant: #474747;
+    --color-secondary: #585f6c;
+    --color-on-secondary: #ffffff;
+    --color-secondary-container: #dce2f3;
+    --color-on-secondary-container: #5e6572;
+    --color-secondary-fixed: #dce2f3;
+    --color-secondary-fixed-dim: #c0c7d6;
+    --color-on-secondary-fixed: #151c27;
+    --color-on-secondary-fixed-variant: #404754;
+    --color-tertiary: #000000;
+    --color-on-tertiary: #ffffff;
+    --color-tertiary-container: #141b2b;
+    --color-on-tertiary-container: #7d8497;
+    --color-tertiary-fixed: #dce2f7;
+    --color-tertiary-fixed-dim: #c0c6db;
+    --color-on-tertiary-fixed: #141b2b;
+    --color-on-tertiary-fixed-variant: #404758;
+    --color-outline: #7e7576;
+    --color-outline-variant: rgba(0, 0, 0, 0.12);
+    --color-inverse-surface: #2e3132;
+    --color-inverse-on-surface: #f0f1f2;
+    --color-inverse-primary: #c6c6c6;
+    --color-surface-tint: #5e5e5e;
   }
+
   .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --color-background: #0a0a0c;
+    --color-on-background: #f4f4f5;
+    --color-surface: #0a0a0c;
+    --color-surface-dim: #0a0a0c;
+    --color-surface-bright: #18181b;
+    --color-surface-container-lowest: #121216;
+    --color-surface-container-low: #16161b;
+    --color-surface-container: #1c1c22;
+    --color-surface-container-high: #24242c;
+    --color-surface-container-highest: #2e2e38;
+    --color-surface-variant: #27272a;
+    --color-on-surface: #f4f4f5;
+    --color-on-surface-variant: #a1a1aa;
+    --color-primary: #ffffff;
+    --color-on-primary: #0a0a0c;
+    --color-primary-container: #22222a;
+    --color-on-primary-container: #d4d4d8;
+    --color-primary-fixed: #27272a;
+    --color-primary-fixed-dim: #3f3f46;
+    --color-on-primary-fixed: #f4f4f5;
+    --color-on-primary-fixed-variant: #d4d4d8;
+    --color-secondary: #a1a1aa;
+    --color-on-secondary: #0a0a0c;
+    --color-secondary-container: #2e1065;
+    --color-on-secondary-container: #e9d5ff;
+    --color-secondary-fixed: #27272a;
+    --color-secondary-fixed-dim: #3f3f46;
+    --color-on-secondary-fixed: #f4f4f5;
+    --color-on-secondary-fixed-variant: #a1a1aa;
+    --color-tertiary: #ffffff;
+    --color-on-tertiary: #0a0a0c;
+    --color-tertiary-container: #1e1b4b;
+    --color-on-tertiary-container: #c7d2fe;
+    --color-tertiary-fixed: #1e1b4b;
+    --color-tertiary-fixed-dim: #312e81;
+    --color-on-tertiary-fixed: #e0e7ff;
+    --color-on-tertiary-fixed-variant: #a5b4fc;
+    --color-outline: #71717a;
+    --color-outline-variant: rgba(255, 255, 255, 0.12);
+    --color-inverse-surface: #f4f4f5;
+    --color-inverse-on-surface: #18181b;
+    --color-inverse-primary: #18181b;
+    --color-surface-tint: #a1a1aa;
   }
-  * {
-  }
+}
+
+/* View Transition API rules for AnimatedThemeToggler circular reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 .material-symbols-outlined {
@@ -99,7 +123,13 @@
 }
 
 .glass {
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dark .glass {
+  background: rgba(14, 14, 18, 0.75);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -152,7 +182,7 @@
   width: 260%;
   aspect-ratio: 1 / 1;
   border-radius: 50%;
-  background: #000000;
+  background: var(--color-primary);
   transform: translate(-50%, -50%) scale(0);
   transition: transform 0.55s cubic-bezier(0.23, 1, 0.32, 1);
   z-index: 1;
@@ -160,11 +190,11 @@
 }
 
 .btn-fill-inverse .btn-fill-bg {
-  background: #ffffff;
+  background: var(--color-surface-container-highest);
 }
 
 .btn-fill-primary .btn-fill-bg {
-  background: #000000;
+  background: var(--color-primary);
 }
 
 .btn-fill:hover .btn-fill-bg {
@@ -173,26 +203,26 @@
 
 /* Hover text & icon color shifts */
 .btn-fill.btn-fill-inverse:hover {
-  color: #000000 !important;
+  color: var(--color-primary) !important;
 }
 
 .btn-fill.btn-fill-inverse:hover span,
 .btn-fill.btn-fill-inverse:hover i,
 .btn-fill.btn-fill-inverse:hover svg,
 .btn-fill.btn-fill-inverse:hover .material-symbols-outlined {
-  color: #000000 !important;
+  color: var(--color-primary) !important;
 }
 
 .btn-fill.btn-fill-primary:hover {
-  color: #ffffff !important;
-  border-color: #000000 !important;
+  color: var(--color-on-primary) !important;
+  border-color: var(--color-primary) !important;
 }
 
 .btn-fill.btn-fill-primary:hover span,
 .btn-fill.btn-fill-primary:hover i,
 .btn-fill.btn-fill-primary:hover svg,
 .btn-fill.btn-fill-primary:hover .material-symbols-outlined {
-  color: #ffffff !important;
+  color: var(--color-on-primary) !important;
 }
 
 /* Typewriter cursor effect */
@@ -213,11 +243,11 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #f5f5f5;
+  background: var(--color-background);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #e1e3e4;
+  background: var(--color-surface-container-highest);
   border-radius: 4px;
 }
 

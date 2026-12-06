@@ -2,24 +2,17 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
 const VIDEO_PATH = "/assets/video/splash.mp4";
+const POSTER_PATH = "/Frames/frame_001.png";
 const AUDIO_PATH = "/audio/spark.mp3";
-const STORAGE_KEY = "has_seen_spark_splash";
 
 const TOTAL_FRAMES = 100;
 const FALLBACK_DURATION_MS = 9800;
-const EXIT_DURATION_MS = 880;
+const EXIT_DURATION_MS = 850;
 const AUDIO_FADE_IN_MS = 280;
-const AUDIO_FADE_OUT_MS = 580;
+const AUDIO_FADE_OUT_MS = 550;
 
 export default function SplashScreen() {
-  const [isVisible, setIsVisible] = useState<boolean>(() => {
-    try {
-      return !sessionStorage.getItem(STORAGE_KEY);
-    } catch {
-      return true;
-    }
-  });
-
+  const [isVisible, setIsVisible] = useState<boolean>(true);
   const [isReady, setIsReady] = useState(false);
   const [isHiding, setIsHiding] = useState(false);
   const [showHint, setShowHint] = useState(false);
@@ -36,14 +29,6 @@ export default function SplashScreen() {
   const rafIdRef = useRef<number | null>(null);
   const audioFadeRafRef = useRef<number | null>(null);
   const exitTimeoutRef = useRef<number | null>(null);
-
-  const markSessionStorage = useCallback(() => {
-    try {
-      sessionStorage.setItem(STORAGE_KEY, "true");
-    } catch {
-      // Session storage may be unavailable.
-    }
-  }, []);
 
   const cancelAudioFade = useCallback(() => {
     if (audioFadeRafRef.current !== null) {
@@ -67,11 +52,10 @@ export default function SplashScreen() {
 
       const step = (now: number) => {
         const t = Math.min(1, (now - startTime) / Math.max(1, durationMs));
-        // Smooth cubic ease-out curve for natural volume transition
         const eased = 1 - Math.pow(1 - t, 3);
         const nextVol = Math.max(
           0,
-          Math.min(1, startVolume + (targetVolume - startVolume) * eased)
+          Math.min(1, startVolume + (targetVolume - startVolume) * eased),
         );
 
         try {
@@ -90,7 +74,7 @@ export default function SplashScreen() {
 
       audioFadeRafRef.current = requestAnimationFrame(step);
     },
-    [cancelAudioFade]
+    [cancelAudioFade],
   );
 
   const startAudio = useCallback(() => {
@@ -99,11 +83,10 @@ export default function SplashScreen() {
 
     audio.muted = isMutedRef.current;
 
-    // Keep audio tightly synced with video playback position
     const video = videoRef.current;
     if (video && Number.isFinite(video.currentTime)) {
       const drift = Math.abs(audio.currentTime - video.currentTime);
-      if (drift > 0.12 && video.currentTime < (audio.duration || 10)) {
+      if (drift > 0.15 && video.currentTime < (audio.duration || 10)) {
         try {
           audio.currentTime = video.currentTime;
         } catch {
@@ -126,7 +109,7 @@ export default function SplashScreen() {
           }
         })
         .catch(() => {
-          // Autoplay with sound may be blocked until first user gesture.
+          // Autoplay with sound may wait for first user gesture.
         });
     } else if (!isMutedRef.current && audio.volume < 0.99) {
       rampAudioVolume(1, AUDIO_FADE_IN_MS);
@@ -181,7 +164,7 @@ export default function SplashScreen() {
         return next;
       });
     },
-    [rampAudioVolume, startAudio]
+    [rampAudioVolume, startAudio],
   );
 
   const finishSplash = useCallback(() => {
@@ -198,15 +181,14 @@ export default function SplashScreen() {
     }
 
     fadeOutAndStopAudio();
-    markSessionStorage();
     setIsHiding(true);
 
     exitTimeoutRef.current = window.setTimeout(() => {
       setIsVisible(false);
     }, EXIT_DURATION_MS);
-  }, [fadeOutAndStopAudio, markSessionStorage]);
+  }, [fadeOutAndStopAudio]);
 
-  // Prevent background scrolling without toggling body overflow (zero scrollbar layout shift).
+  // Prevent background scrolling while splash is active without causing scrollbar layout shift
   useEffect(() => {
     if (!isVisible || isHiding) return;
 
@@ -248,7 +230,6 @@ export default function SplashScreen() {
     };
   }, [isVisible, isHiding, finishSplash]);
 
-  // Gentle delayed skip hint fade-in
   useEffect(() => {
     if (!isVisible) return;
 
@@ -256,19 +237,19 @@ export default function SplashScreen() {
       if (!isFinishedRef.current) {
         setShowHint(true);
       }
-    }, 1100);
+    }, 900);
 
     return () => window.clearTimeout(hintTimer);
   }, [isVisible]);
 
-  // Primary 60fps hardware-decoded video playback + damped 120Hz progress indicator
+  // Primary 60fps hardware-accelerated video playback + damped progress loop
   useEffect(() => {
     if (!isVisible || useCanvasFallback) return;
 
     isFinishedRef.current = false;
 
     const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
+      "(prefers-reduced-motion: reduce)",
     ).matches;
 
     if (reducedMotion) {
@@ -279,7 +260,6 @@ export default function SplashScreen() {
     const video = videoRef.current;
     if (!video) return;
 
-    // Attempt autoplay audio immediately and unlock on first gesture if blocked
     startAudio();
     const unlockAudio = () => startAudio();
     window.addEventListener("pointerdown", unlockAudio, { once: true });
@@ -293,7 +273,6 @@ export default function SplashScreen() {
       if (isFinishedRef.current || !video) return;
       video.muted = true;
       void video.play().catch(() => {
-        // Fallback if video autoplay is somehow rejected
         setUseCanvasFallback(true);
       });
     };
@@ -327,7 +306,6 @@ export default function SplashScreen() {
       ensureVideoPlaying();
     }
 
-    // Frame-rate-independent exponentially smoothed progress loop (GPU scaleX only)
     const tick = (now: number) => {
       if (isFinishedRef.current) return;
 
@@ -339,17 +317,21 @@ export default function SplashScreen() {
           ? video.duration
           : FALLBACK_DURATION_MS / 1000;
 
-      const targetProgress = Math.min(1, Math.max(0, video.currentTime / duration));
-      // Exponential smoothing prevents stepped video.currentTime ticks on 120Hz screens
-      const factor = 1 - Math.exp(-16 * dt);
+      const targetProgress = Math.min(
+        1,
+        Math.max(0, video.currentTime / duration),
+      );
+      const factor = 1 - Math.exp(-18 * dt);
       smoothProgress += (targetProgress - smoothProgress) * factor;
 
       if (progressBarRef.current) {
         progressBarRef.current.style.transform = `scaleX(${smoothProgress.toFixed(5)})`;
       }
 
-      // Begin gentle dissolve right as final wordmark settles
-      if (video.ended || (duration > 0 && video.currentTime >= duration - 0.04)) {
+      if (
+        video.ended ||
+        (duration > 0 && video.currentTime >= duration - 0.04)
+      ) {
         finishSplash();
         return;
       }
@@ -359,7 +341,6 @@ export default function SplashScreen() {
 
     rafIdRef.current = requestAnimationFrame(tick);
 
-    // Safety fallback if video stalls completely
     const safetyTimer = window.setTimeout(() => {
       if (!isFinishedRef.current) {
         finishSplash();
@@ -384,7 +365,7 @@ export default function SplashScreen() {
     };
   }, [isVisible, useCanvasFallback, finishSplash, startAudio]);
 
-  // Resilient GPU-accelerated <canvas> fallback with sub-frame blending if video fails
+  // Resilient GPU-accelerated <canvas> fallback if video playback is unavailable
   useEffect(() => {
     if (!isVisible || !useCanvasFallback) return;
 
@@ -396,9 +377,7 @@ export default function SplashScreen() {
     canvas.height = 720;
 
     let cancelled = false;
-    const frames = new Array<ImageBitmap | HTMLImageElement | null>(
-      TOTAL_FRAMES
-    ).fill(null);
+    const frames = new Array<ImageBitmap | null>(TOTAL_FRAMES).fill(null);
 
     const loadFrame = async (index: number) => {
       const url = `/Frames/frame_${String(index + 1).padStart(3, "0")}.png`;
@@ -424,8 +403,8 @@ export default function SplashScreen() {
         await Promise.all(
           Array.from(
             { length: Math.min(BATCH, TOTAL_FRAMES - i) },
-            (_, offset) => loadFrame(i + offset)
-          )
+            (_, offset) => loadFrame(i + offset),
+          ),
         );
       }
     };
@@ -483,12 +462,11 @@ export default function SplashScreen() {
         rafIdRef.current = null;
       }
       frames.forEach((f) => {
-        if (f && "close" in f) f.close();
+        if (f) f.close();
       });
     };
   }, [isVisible, useCanvasFallback, finishSplash, startAudio]);
 
-  // Cleanup timers and audio on unmount
   useEffect(() => {
     return () => {
       cancelAudioFade();
@@ -524,13 +502,13 @@ export default function SplashScreen() {
           flex items-center justify-center
           bg-black cursor-pointer select-none
           overflow-hidden touch-none
-          will-change-[opacity,transform,filter]
-          transition-[opacity,transform,filter] duration-[850ms]
+          transform-gpu will-change-[opacity,transform]
+          transition-[opacity,transform] duration-[820ms]
           ease-[cubic-bezier(0.22,1,0.36,1)]
           ${
             isHiding
-              ? "opacity-0 scale-[1.035] blur-[6px] pointer-events-none"
-              : "opacity-100 scale-100 blur-0"
+              ? "opacity-0 scale-[1.03] pointer-events-none"
+              : "opacity-100 scale-100"
           }
         `}
       >
@@ -558,11 +536,12 @@ export default function SplashScreen() {
           )}
         </button>
 
-        {/* Hardware-accelerated 60fps interpolated video (with seamless black blending) */}
+        {/* Direct GPU-promoted 60fps interpolated video */}
         {!useCanvasFallback ? (
           <video
             ref={videoRef}
             src={VIDEO_PATH}
+            poster={POSTER_PATH}
             muted
             playsInline
             autoPlay
@@ -572,17 +551,17 @@ export default function SplashScreen() {
             aria-hidden="true"
             className={`
               absolute inset-0 w-full h-full
-              object-contain mix-blend-screen
+              object-contain
               pointer-events-none select-none
               transform-gpu will-change-[opacity,transform]
-              transition-[opacity,transform] duration-[600ms]
+              transition-[opacity,transform] duration-[550ms]
               ease-[cubic-bezier(0.22,1,0.36,1)]
               ${
                 isHiding
-                  ? "opacity-0 scale-[1.04]"
+                  ? "opacity-0 scale-[1.03]"
                   : isReady
                     ? "opacity-100 scale-100"
-                    : "opacity-0 scale-[1.015]"
+                    : "opacity-100 scale-[1.01]"
               }
             `}
           />
@@ -594,14 +573,14 @@ export default function SplashScreen() {
               absolute inset-0 w-full h-full
               object-contain pointer-events-none select-none
               transform-gpu will-change-[opacity,transform]
-              transition-[opacity,transform] duration-[600ms]
+              transition-[opacity,transform] duration-[550ms]
               ease-[cubic-bezier(0.22,1,0.36,1)]
               ${
                 isHiding
-                  ? "opacity-0 scale-[1.04]"
+                  ? "opacity-0 scale-[1.03]"
                   : isReady
                     ? "opacity-100 scale-100"
-                    : "opacity-0 scale-[1.015]"
+                    : "opacity-0 scale-[1.01]"
               }
             `}
           />
@@ -631,7 +610,7 @@ export default function SplashScreen() {
 
           <span
             className={`
-              text-[11px] tracking-[0.22em] uppercase text-white/40 font-medium
+              text-[11px] tracking-[0.22em] uppercase text-white/45 font-medium
               transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]
               ${
                 showHint && !isHiding

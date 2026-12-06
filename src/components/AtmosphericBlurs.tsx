@@ -1,57 +1,98 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
+import { DotPattern } from "@/registry/magicui/dot-pattern";
+import { isMobileDevice, subscribeToDeviceOrientation } from "./TiltCard";
 
 export default function AtmosphericBlurs() {
-  const [mobileMotionActive, setMobileMotionActive] = useState<boolean>(false);
+  const blur1Ref = useRef<HTMLDivElement | null>(null);
+  const blur2Ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const handleOrientation = (e: DeviceOrientationEvent) => {
-      if (e.beta !== null || e.gamma !== null) {
-        setMobileMotionActive(true);
-      }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let rafId = 0;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (isMobileDevice()) return;
+      targetX = (e.clientX - window.innerWidth / 2) / (window.innerWidth / 2);
+      targetY = (e.clientY - window.innerHeight / 2) / (window.innerHeight / 2);
     };
 
-    if (
-      typeof window !== "undefined" &&
-      window.DeviceOrientationEvent &&
-      "ontouchstart" in window
-    ) {
-      window.addEventListener("deviceorientation", handleOrientation, true);
-    }
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
 
-    return () => {
-      if (typeof window !== "undefined" && window.DeviceOrientationEvent) {
-        window.removeEventListener(
-          "deviceorientation",
-          handleOrientation,
-          true,
+    const unsubscribeOrientation = subscribeToDeviceOrientation(
+      ({ normX, normY }) => {
+        if (!isMobileDevice()) return;
+        targetX = normY;
+        targetY = normX;
+      },
+    );
+
+    const animate = () => {
+      currentX += (targetX - currentX) * 0.08;
+      currentY += (targetY - currentY) * 0.08;
+
+      if (blur1Ref.current) {
+        blur1Ref.current.style.setProperty(
+          "--px",
+          `${(currentX * -35).toFixed(2)}px`,
+        );
+        blur1Ref.current.style.setProperty(
+          "--py",
+          `${(currentY * -35).toFixed(2)}px`,
         );
       }
+
+      if (blur2Ref.current) {
+        blur2Ref.current.style.setProperty(
+          "--px",
+          `${(currentX * 30).toFixed(2)}px`,
+        );
+        blur2Ref.current.style.setProperty(
+          "--py",
+          `${(currentY * 30).toFixed(2)}px`,
+        );
+      }
+
+      rafId = requestAnimationFrame(animate);
+    };
+
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      unsubscribeOrientation();
+      cancelAnimationFrame(rafId);
     };
   }, []);
 
   return (
     <>
+      {/* Fixed Global Magic UI DotPattern Backdrop */}
+      <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
+        <DotPattern
+          className={cn(
+            "[mask-image:radial-gradient(650px_circle_at_center,white,transparent)]",
+          )}
+        />
+      </div>
+
       {/* Atmospheric Blurs */}
       <div
-        className="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-secondary-container/30 blur-[120px] -z-10 animate-float"
+        ref={blur1Ref}
+        className="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-secondary-container/30 blur-[120px] -z-10 animate-float pointer-events-none"
         data-parallax-speed="-35"
       />
       <div
-        className="fixed bottom-[10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-tertiary-fixed/30 blur-[100px] -z-10 animate-float"
+        ref={blur2Ref}
+        className="fixed bottom-[10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-tertiary-fixed/30 blur-[100px] -z-10 animate-float pointer-events-none"
         style={{ animationDelay: "-6s" }}
         data-parallax-speed="30"
       />
-
-      {/* Mobile Motion Active Chip */}
-      {mobileMotionActive && (
-        <div
-          id="mobile-motion-chip"
-          className="fixed bottom-lg left-lg z-[60] md:hidden glass px-3 py-1.5 rounded-full shadow-lg border border-white/40 text-[11px] font-code font-semibold text-primary flex items-center gap-1.5 backdrop-blur-md pointer-events-none transition-all"
-        >
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span>3D Tilt Motion</span>
-        </div>
-      )}
     </>
   );
 }

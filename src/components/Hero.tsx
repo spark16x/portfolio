@@ -3,6 +3,8 @@ import Typewriter from "./Typewriter";
 import MagneticButton from "./MagneticButton";
 import { Code, Bot, Github, Instagram } from "lucide-react";
 import { subscribeToDeviceOrientation, isMobileDevice } from "./TiltCard";
+import { cn } from "@/lib/utils";
+import { DotPattern } from "@/registry/magicui/dot-pattern";
 
 export interface CardTilt {
   rotateX: string | number;
@@ -54,14 +56,20 @@ export default function Hero() {
 
   return (
     <section
-      className="min-h-none md:min-h-[calc(100vh-80px)] flex flex-col md:flex-row items-center justify-between py-lg md:py-xl gap-lg md:gap-xl"
+      className="relative min-h-none md:min-h-[calc(100vh-80px)] flex flex-col md:flex-row items-center justify-between py-lg md:py-xl gap-lg md:gap-xl"
       id="home"
     >
-      <div className="flex-1 space-y-md">
-        <p className="font-headline-md text-headline-md">
+      <DotPattern
+        className={cn(
+          "[mask-image:radial-gradient(380px_circle_at_center,white,transparent)]",
+        )}
+      />
+
+      <div className="relative z-10 flex-1 space-y-md">
+        <p className="font-headline-md text-headline-md text-on-surface">
           Hi, It's <span className="font-bold">Spark</span>
         </p>
-        <h1 className="font-display-xl-mobile md:font-display-xl text-display-xl-mobile md:text-display-xl max-w-2xl leading-tight">
+        <h1 className="font-display-xl-mobile md:font-display-xl text-display-xl-mobile md:text-display-xl max-w-2xl leading-tight text-on-surface">
           I'm a <br />
           <Typewriter />
         </h1>
@@ -88,7 +96,7 @@ export default function Hero() {
             rel="noopener noreferrer"
             ariaLabel="GitHub"
             variant="primary"
-            className="bg-surface border border-outline-variant text-primary w-12 h-12 flex items-center justify-center rounded-full active:scale-95"
+            className="bg-surface-container-lowest border border-outline-variant text-primary w-12 h-12 flex items-center justify-center rounded-full active:scale-95"
           >
             <Github className="w-5 h-5 text-primary" />
           </MagneticButton>
@@ -99,7 +107,7 @@ export default function Hero() {
             rel="noopener noreferrer"
             ariaLabel="Instagram"
             variant="primary"
-            className="bg-surface border border-outline-variant text-primary w-12 h-12 flex items-center justify-center rounded-full active:scale-95"
+            className="bg-surface-container-lowest border border-outline-variant text-primary w-12 h-12 flex items-center justify-center rounded-full active:scale-95"
           >
             <Instagram className="w-5 h-5 text-primary" />
           </MagneticButton>
@@ -107,7 +115,7 @@ export default function Hero() {
       </div>
 
       <div
-        className="flex-1 flex justify-center md:justify-end p-4"
+        className="relative z-10 flex-1 flex justify-center md:justify-end p-4"
         style={{ perspective: "1200px" }}
       >
         <div
@@ -123,32 +131,33 @@ export default function Hero() {
         >
           {/* Card Background Layer */}
           <div
-            className="absolute inset-0 bg-primary-container rounded-3xl shadow-2xl transition-transform duration-500"
+            className="absolute inset-0 bg-primary-container border border-outline-variant rounded-3xl shadow-2xl transition-transform duration-500"
             style={{ transform: "translateZ(-35px) rotate(6deg)" }}
           />
 
           {/* Image Layer */}
           <div
-            className="relative w-full h-full aspect-square rounded-3xl overflow-hidden shadow-2xl"
+            className="relative w-full h-full aspect-square rounded-3xl overflow-hidden shadow-2xl border border-outline-variant"
             style={{ transform: "translateZ(25px)" }}
           >
             <img
               className="w-full h-full object-cover object-[50%_20%] grayscale hover:grayscale-0 transition-all duration-500"
               alt="Portrait of Pratham (Spark)"
               src="/assets/images/char.jpeg"
+              referrerPolicy="no-referrer"
             />
           </div>
 
           {/* Floating Badges */}
           <div
-            className="absolute -top-3 -left-3 md:-top-4 md:-left-4 glass px-4 py-2 rounded-full shadow-2xl text-xs font-bold font-code text-primary flex items-center gap-2 border border-white/60 pointer-events-none z-20"
+            className="absolute -top-3 -left-3 md:-top-4 md:-left-4 glass px-4 py-2 rounded-full shadow-2xl text-xs font-bold font-code text-primary flex items-center gap-2 border border-outline-variant pointer-events-none z-20"
             style={{ transform: "translateZ(55px)" }}
           >
             <Code className="w-4 h-4 text-primary" /> Web Dev
           </div>
 
           <div
-            className="absolute -bottom-3 -right-3 md:-bottom-4 md:-right-4 glass px-4 py-2 rounded-full shadow-2xl text-xs font-bold font-code text-primary flex items-center gap-2 border border-white/60 pointer-events-none z-20"
+            className="absolute -bottom-3 -right-3 md:-bottom-4 md:-right-4 glass px-4 py-2 rounded-full shadow-2xl text-xs font-bold font-code text-primary flex items-center gap-2 border border-outline-variant pointer-events-none z-20"
             style={{ transform: "translateZ(65px)" }}
           >
             <Bot className="w-4 h-4 text-primary" /> AI Builder

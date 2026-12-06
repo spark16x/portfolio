@@ -2,7 +2,7 @@ import React from "react";
 
 export default function Footer() {
   return (
-    <footer className="flex flex-col items-center gap-md py-xl w-full max-w-container-max mx-auto px-gutter border-t border-outline-variant/20 mt-xl bg-surface">
+    <footer className="flex flex-col items-center gap-md py-xl w-full max-w-container-max mx-auto px-gutter border-t border-outline-variant mt-xl bg-surface">
       <div className="font-headline-md text-headline-md font-bold text-on-surface">
         Spark.
       </div>
@@ -31,7 +31,7 @@ export default function Footer() {
         </a>
       </div>
       <div className="font-label-sm text-label-sm text-secondary opacity-70">
-        © 2024 Spark (Pratham Vig). Crafted with precision.
+        © {new Date().getFullYear()} Spark (Pratham Vig). Crafted with precision.
       </div>
     </footer>
   );

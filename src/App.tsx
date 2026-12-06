@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { ReactLenis, useLenis } from "lenis/react";
+import { ReactLenis } from "lenis/react";
 import AtmosphericBlurs from "./components/AtmosphericBlurs";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
@@ -15,55 +15,50 @@ import SplashScreen from "./components/SplashScreen";
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<string>("home");
-
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
 
   useEffect(() => {
-    // Check if the html or body element has a dark class, or respect system preference
-    const isDark =
-      document.documentElement.classList.contains("dark") ||
-      document.body.classList.contains("dark");
-    setTheme(isDark ? "dark" : "light");
+    const root = document.documentElement;
+    if (theme === "dark") {
+      root.classList.add("dark");
+      root.classList.remove("light");
+    } else {
+      root.classList.add("light");
+      root.classList.remove("dark");
+    }
+  }, [theme]);
 
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.attributeName === "class") {
-          const isDarkNow =
-            document.documentElement.classList.contains("dark") ||
-            document.body.classList.contains("dark");
-          setTheme(isDarkNow ? "dark" : "light");
+  // Reliable ScrollSpy to update active section in Navbar
+  useEffect(() => {
+    const updateActiveSection = () => {
+      const sections = document.querySelectorAll(
+        "section[id]",
+      ) as NodeListOf<HTMLElement>;
+      const scrollPosition = window.scrollY + 150;
+
+      sections.forEach((section) => {
+        const sectionTop = section.offsetTop;
+        const sectionHeight = section.offsetHeight;
+        const sectionId = section.getAttribute("id");
+
+        if (
+          scrollPosition >= sectionTop &&
+          scrollPosition < sectionTop + sectionHeight
+        ) {
+          if (sectionId) {
+            setActiveSection(sectionId);
+          }
         }
       });
-    });
+    };
 
-    observer.observe(document.documentElement, { attributes: true });
-    observer.observe(document.body, { attributes: true });
+    window.addEventListener("scroll", updateActiveSection, { passive: true });
+    updateActiveSection();
 
-    return () => observer.disconnect();
+    return () => {
+      window.removeEventListener("scroll", updateActiveSection);
+    };
   }, []);
-
-  // Track scroll position to update active section in Navbar
-  useLenis(({ scroll }) => {
-    const sections = document.querySelectorAll(
-      "section[id]",
-    ) as NodeListOf<HTMLElement>;
-    const scrollPosition = scroll + 150;
-
-    sections.forEach((section) => {
-      const sectionTop = section.offsetTop;
-      const sectionHeight = section.offsetHeight;
-      const sectionId = section.getAttribute("id");
-
-      if (
-        scrollPosition >= sectionTop &&
-        scrollPosition < sectionTop + sectionHeight
-      ) {
-        if (sectionId) {
-          setActiveSection(sectionId);
-        }
-      }
-    });
-  });
 
   return (
     <>
@@ -86,7 +81,11 @@ export default function App() {
         >
           <div className="min-h-screen bg-background text-on-surface font-body-md overflow-x-hidden selection:bg-primary selection:text-on-primary">
             <AtmosphericBlurs />
-            <Navbar activeSection={activeSection} />
+            <Navbar
+              activeSection={activeSection}
+              theme={theme}
+              onThemeChange={setTheme}
+            />
             <main className="max-w-container-max mx-auto px-gutter">
               <Hero />
               <div className="w-screen relative left-1/2 -translate-x-1/2 overflow-hidden">
@@ -101,14 +100,14 @@ export default function App() {
                   fontWeight={800}
                   letterSpacing={2}
                   uppercase
-                  color={theme === 'dark' ? '#ffffff' : '#000000'}
+                  color={theme === "dark" ? "#ffffff" : "#000000"}
                   ribbon
-                  ribbonColor={theme === 'dark' ? '#5227FF' : '#E8E2FF'}
+                  ribbonColor={theme === "dark" ? "#5227FF" : "#E8E2FF"}
                   ribbonWidth={86}
                   pauseOnHover
                 />
               </div>
-              <About />
+              <About theme={theme} />
               <Skills />
               <Clients />
               <Contact />
