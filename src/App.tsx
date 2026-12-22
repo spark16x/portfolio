@@ -87,7 +87,7 @@ export default function App() {
               onThemeChange={setTheme}
             />
             <main className="max-w-container-max mx-auto px-gutter">
-              <Hero />
+              <Hero theme={theme} />
               <div className="w-screen relative left-1/2 -translate-x-1/2 overflow-hidden">
                 <TextLoop
                   text="spark"

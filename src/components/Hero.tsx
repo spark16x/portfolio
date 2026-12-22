@@ -1,135 +1,16 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import Typewriter from "./Typewriter";
 import MagneticButton from "./MagneticButton";
-import { Code, Bot, Github, Instagram } from "lucide-react";
-import { subscribeToDeviceOrientation, isMobileDevice } from "./TiltCard";
+import ReflectiveCard from "./ReflectiveCard";
+import { BadgeCheck, Fingerprint, Github, Instagram } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DotPattern } from "@/registry/magicui/dot-pattern";
 
-const MAX_HERO_TILT = 18;
+interface HeroProps {
+  theme?: "dark" | "light";
+}
 
-export default function Hero() {
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const stateRef = useRef({
-    targetX: 0,
-    targetY: 0,
-    currentX: 0,
-    currentY: 0,
-    isHovering: false,
-    rafId: 0,
-    lastTime: 0,
-  });
-  const startLoopRef = useRef<() => void>(() => {});
-
-  useEffect(() => {
-    const prefersReducedMotion = () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const tick = (now: number) => {
-      const card = cardRef.current;
-      const s = stateRef.current;
-      if (!card || prefersReducedMotion()) {
-        if (card) card.style.transform = "";
-        s.rafId = 0;
-        s.lastTime = 0;
-        return;
-      }
-
-      const dt = s.lastTime
-        ? Math.min(0.05, Math.max(0.001, (now - s.lastTime) / 1000))
-        : 1 / 60;
-      s.lastTime = now;
-
-      const stiffness = s.isHovering ? 15 : 8;
-      const factor = 1 - Math.exp(-stiffness * dt);
-
-      s.currentX += (s.targetX - s.currentX) * factor;
-      s.currentY += (s.targetY - s.currentY) * factor;
-
-      if (
-        Math.abs(s.targetX - s.currentX) < 0.01 &&
-        Math.abs(s.targetY - s.currentY) < 0.01
-      ) {
-        s.currentX = s.targetX;
-        s.currentY = s.targetY;
-        if (!s.isHovering && s.targetX === 0 && s.targetY === 0) {
-          card.style.transform = "";
-        } else {
-          card.style.transform = `rotateX(${s.currentX.toFixed(3)}deg) rotateY(${s.currentY.toFixed(3)}deg)`;
-        }
-        s.rafId = 0;
-        s.lastTime = 0;
-        return;
-      }
-
-      card.style.transform = `rotateX(${s.currentX.toFixed(3)}deg) rotateY(${s.currentY.toFixed(3)}deg)`;
-      s.rafId = requestAnimationFrame(tick);
-    };
-
-    const startLoop = () => {
-      const s = stateRef.current;
-      if (!s.rafId) {
-        s.lastTime = performance.now();
-        s.rafId = requestAnimationFrame(tick);
-      }
-    };
-
-    startLoopRef.current = startLoop;
-
-    let unsubscribe = () => {};
-    if (isMobileDevice()) {
-      unsubscribe = subscribeToDeviceOrientation(({ normX, normY }) => {
-        if (prefersReducedMotion() || stateRef.current.isHovering) return;
-        const s = stateRef.current;
-        s.targetX = normX * -14;
-        s.targetY = normY * 14;
-        startLoop();
-      });
-    }
-
-    return () => {
-      unsubscribe();
-      const s = stateRef.current;
-      if (s.rafId) {
-        cancelAnimationFrame(s.rafId);
-        s.rafId = 0;
-      }
-    };
-  }, []);
-
-  const handlePointerEnterCard = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "touch") return;
-    stateRef.current.isHovering = true;
-    startLoopRef.current();
-  };
-
-  const handlePointerMoveCard = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "touch") return;
-    const card = cardRef.current;
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-
-    const normX = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
-    const normY = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
-
-    const s = stateRef.current;
-    s.isHovering = true;
-    s.targetX = normY * -MAX_HERO_TILT;
-    s.targetY = normX * MAX_HERO_TILT;
-    startLoopRef.current();
-  };
-
-  const handlePointerLeaveCard = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "touch") return;
-    const s = stateRef.current;
-    s.isHovering = false;
-    s.targetX = 0;
-    s.targetY = 0;
-    startLoopRef.current();
-  };
-
+export default function Hero({ theme = "dark" }: HeroProps) {
   return (
     <section
       className="relative min-h-none md:min-h-[calc(100vh-80px)] flex flex-col md:flex-row items-center justify-between py-lg md:py-xl gap-lg md:gap-xl"
@@ -190,54 +71,54 @@ export default function Hero() {
         </div>
       </div>
 
-      <div
-        className="relative z-10 flex-1 flex justify-center md:justify-end p-4"
-        style={{ perspective: "1200px" }}
-      >
-        <div
-          ref={cardRef}
-          id="profile-card"
-          onPointerEnter={handlePointerEnterCard}
-          onPointerMove={handlePointerMoveCard}
-          onPointerLeave={handlePointerLeaveCard}
-          className="relative w-64 h-64 sm:w-72 sm:h-72 md:w-88 md:h-88 aspect-square group cursor-pointer"
-          style={{
-            transformStyle: "preserve-3d",
-          }}
-        >
-          {/* Card Background Layer */}
+      <div className="relative z-10 flex-1 flex justify-center md:justify-end p-4">
+        <div className="relative">
           <div
-            className="absolute inset-0 bg-crimson/90 border border-crimson/40 rounded-3xl shadow-2xl shadow-crimson/20 transition-transform duration-500"
-            style={{ transform: "translateZ(-35px) rotate(6deg)" }}
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-4 rounded-[36px] bg-crimson/15 blur-2xl"
           />
-
-          {/* Image Layer */}
-          <div
-            className="relative w-full h-full aspect-square rounded-3xl overflow-hidden shadow-2xl border border-outline-variant"
-            style={{ transform: "translateZ(25px)" }}
+          <ReflectiveCard
+            theme={theme}
+            backgroundImage="/assets/images/char.jpeg"
+            backgroundPosition="50% 18%"
+            tint="#ffffff"
+            statusColor={theme === "dark" ? "#e11d48" : "#be123c"}
+            metalness={0.9}
+            roughness={0.28}
+            blurStrength={6}
+            shine={1.15}
+            glare={0.65}
+            webcam={false}
+            width={320}
+            height={430}
+            radius={24}
           >
-            <img
-              className="w-full h-full object-cover object-[50%_20%] grayscale hover:grayscale-0 transition-all duration-500"
-              alt="Portrait of Pratham (Spark)"
-              src="/assets/images/char.jpeg"
-              referrerPolicy="no-referrer"
-            />
-          </div>
+            <div className="reflective-card__header">
+              <span className="reflective-card__badge">
+                <BadgeCheck className="w-4 h-4 text-crimson" strokeWidth={1.8} />
+                Spark
+              </span>
+              <span className="reflective-card__status">
+                <span className="reflective-card__dot" />
+                Available
+              </span>
+            </div>
 
-          {/* Floating Badges */}
-          <div
-            className="absolute -top-3 -left-3 md:-top-4 md:-left-4 glass px-4 py-2 rounded-full shadow-2xl text-xs font-bold font-code text-primary flex items-center gap-2 border border-crimson/30 pointer-events-none z-20"
-            style={{ transform: "translateZ(55px)" }}
-          >
-            <Code className="w-4 h-4 text-crimson" /> Web Dev
-          </div>
+            <div className="reflective-card__identity">
+              <h3 className="reflective-card__name">Pratham Vig</h3>
+              <p className="reflective-card__role">Creative Web Developer</p>
+            </div>
 
-          <div
-            className="absolute -bottom-3 -right-3 md:-bottom-4 md:-right-4 glass px-4 py-2 rounded-full shadow-2xl text-xs font-bold font-code text-primary flex items-center gap-2 border border-crimson/30 pointer-events-none z-20"
-            style={{ transform: "translateZ(65px)" }}
-          >
-            <Bot className="w-4 h-4 text-crimson" /> AI Builder
-          </div>
+            <div className="reflective-card__footer">
+              <div className="reflective-card__id">
+                <span className="reflective-card__label">Instagram</span>
+                <span className="reflective-card__value">@spark16x</span>
+              </div>
+              <span className="reflective-card__tile">
+                <Fingerprint className="w-[22px] h-[22px]" strokeWidth={1.6} />
+              </span>
+            </div>
+          </ReflectiveCard>
         </div>
       </div>
     </section>
