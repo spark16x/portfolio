@@ -49,7 +49,7 @@ export default function About({ theme = "dark" }: AboutProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-md">
-          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 shadow-sm hover:shadow-md transition-all">
+          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 shadow-sm hover:shadow-md transition-[border-color,box-shadow] duration-200">
             <div className="text-display-xl-mobile font-display-xl-mobile text-primary">
               12th
             </div>
@@ -58,7 +58,7 @@ export default function About({ theme = "dark" }: AboutProps) {
             </div>
           </TiltCard>
 
-          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 shadow-sm hover:shadow-md transition-all">
+          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 shadow-sm hover:shadow-md transition-[border-color,box-shadow] duration-200">
             <div className="text-display-xl-mobile font-display-xl-mobile text-primary">
               AI
             </div>
@@ -67,7 +67,7 @@ export default function About({ theme = "dark" }: AboutProps) {
             </div>
           </TiltCard>
 
-          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 shadow-sm hover:shadow-md transition-all">
+          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 shadow-sm hover:shadow-md transition-[border-color,box-shadow] duration-200">
             <div className="text-display-xl-mobile font-display-xl-mobile text-primary">
               Web
             </div>

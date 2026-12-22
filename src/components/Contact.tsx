@@ -42,7 +42,7 @@ export default function Contact() {
             </MagneticButton>
 
             <MagneticButton
-              href="https://instagram.com/spark16.x"
+              href="https://instagram.com/spark16x"
               target="_blank"
               rel="noopener noreferrer"
               variant="primary"

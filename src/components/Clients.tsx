@@ -16,7 +16,7 @@ export default function Clients() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-md max-w-4xl mx-auto">
         {/* AYD Sports Academy */}
-        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 transition-all shadow-sm hover:shadow-md flex flex-col justify-between group">
+        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 transition-[border-color,box-shadow] duration-200 shadow-sm hover:shadow-md flex flex-col justify-between group">
           <div>
             <div className="flex items-center justify-between mb-md">
               <div className="flex items-center gap-sm">
@@ -77,7 +77,7 @@ export default function Clients() {
         </TiltCard>
 
         {/* Arcfuse */}
-        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 transition-all shadow-sm hover:shadow-md flex flex-col justify-between group">
+        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 transition-[border-color,box-shadow] duration-200 shadow-sm hover:shadow-md flex flex-col justify-between group">
           <div>
             <div className="flex items-center justify-between mb-md">
               <div className="flex items-center gap-sm">

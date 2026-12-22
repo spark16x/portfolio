@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import Typewriter from "./Typewriter";
 import MagneticButton from "./MagneticButton";
 import { Code, Bot, Github, Instagram } from "lucide-react";
@@ -6,52 +6,128 @@ import { subscribeToDeviceOrientation, isMobileDevice } from "./TiltCard";
 import { cn } from "@/lib/utils";
 import { DotPattern } from "@/registry/magicui/dot-pattern";
 
-export interface CardTilt {
-  rotateX: string | number;
-  rotateY: string | number;
-}
+const MAX_HERO_TILT = 18;
 
 export default function Hero() {
-  const [profileCardTilt, setProfileCardTilt] = useState<CardTilt>({
-    rotateX: 0,
-    rotateY: 0,
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const stateRef = useRef({
+    targetX: 0,
+    targetY: 0,
+    currentX: 0,
+    currentY: 0,
+    isHovering: false,
+    rafId: 0,
+    lastTime: 0,
   });
+  const startLoopRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    if (!isMobileDevice()) return;
+    const prefersReducedMotion = () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const unsubscribe = subscribeToDeviceOrientation(({ normX, normY }) => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tick = (now: number) => {
+      const card = cardRef.current;
+      const s = stateRef.current;
+      if (!card || prefersReducedMotion()) {
+        if (card) card.style.transform = "";
+        s.rafId = 0;
+        s.lastTime = 0;
+        return;
+      }
 
-      const tiltX = (normX * -18).toFixed(2);
-      const tiltY = (normY * 18).toFixed(2);
+      const dt = s.lastTime
+        ? Math.min(0.05, Math.max(0.001, (now - s.lastTime) / 1000))
+        : 1 / 60;
+      s.lastTime = now;
 
-      setProfileCardTilt({ rotateX: tiltX, rotateY: tiltY });
-    });
+      const stiffness = s.isHovering ? 15 : 8;
+      const factor = 1 - Math.exp(-stiffness * dt);
+
+      s.currentX += (s.targetX - s.currentX) * factor;
+      s.currentY += (s.targetY - s.currentY) * factor;
+
+      if (
+        Math.abs(s.targetX - s.currentX) < 0.01 &&
+        Math.abs(s.targetY - s.currentY) < 0.01
+      ) {
+        s.currentX = s.targetX;
+        s.currentY = s.targetY;
+        if (!s.isHovering && s.targetX === 0 && s.targetY === 0) {
+          card.style.transform = "";
+        } else {
+          card.style.transform = `rotateX(${s.currentX.toFixed(3)}deg) rotateY(${s.currentY.toFixed(3)}deg)`;
+        }
+        s.rafId = 0;
+        s.lastTime = 0;
+        return;
+      }
+
+      card.style.transform = `rotateX(${s.currentX.toFixed(3)}deg) rotateY(${s.currentY.toFixed(3)}deg)`;
+      s.rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      const s = stateRef.current;
+      if (!s.rafId) {
+        s.lastTime = performance.now();
+        s.rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    startLoopRef.current = startLoop;
+
+    let unsubscribe = () => {};
+    if (isMobileDevice()) {
+      unsubscribe = subscribeToDeviceOrientation(({ normX, normY }) => {
+        if (prefersReducedMotion() || stateRef.current.isHovering) return;
+        const s = stateRef.current;
+        s.targetX = normX * -14;
+        s.targetY = normY * 14;
+        startLoop();
+      });
+    }
 
     return () => {
       unsubscribe();
+      const s = stateRef.current;
+      if (s.rafId) {
+        cancelAnimationFrame(s.rafId);
+        s.rafId = 0;
+      }
     };
   }, []);
 
-  const handleMouseMoveCard = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isMobileDevice() || window.innerWidth < 768) return;
-    const card = e.currentTarget;
-    const rect = card.getBoundingClientRect();
-    const cardX = e.clientX - rect.left;
-    const cardY = e.clientY - rect.top;
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-
-    const tiltX = (((cardY - centerY) / centerY) * -22).toFixed(2);
-    const tiltY = (((cardX - centerX) / centerX) * 22).toFixed(2);
-
-    setProfileCardTilt({ rotateX: tiltX, rotateY: tiltY });
+  const handlePointerEnterCard = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    stateRef.current.isHovering = true;
+    startLoopRef.current();
   };
 
-  const handleMouseLeaveCard = () => {
-    if (isMobileDevice()) return;
-    setProfileCardTilt({ rotateX: 0, rotateY: 0 });
+  const handlePointerMoveCard = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    const card = cardRef.current;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    const normX = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
+    const normY = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
+
+    const s = stateRef.current;
+    s.isHovering = true;
+    s.targetX = normY * -MAX_HERO_TILT;
+    s.targetY = normX * MAX_HERO_TILT;
+    startLoopRef.current();
+  };
+
+  const handlePointerLeaveCard = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    const s = stateRef.current;
+    s.isHovering = false;
+    s.targetX = 0;
+    s.targetY = 0;
+    startLoopRef.current();
   };
 
   return (
@@ -102,7 +178,7 @@ export default function Hero() {
           </MagneticButton>
 
           <MagneticButton
-            href="https://instagram.com/spark16.x"
+            href="https://instagram.com/spark16x"
             target="_blank"
             rel="noopener noreferrer"
             ariaLabel="Instagram"
@@ -119,14 +195,14 @@ export default function Hero() {
         style={{ perspective: "1200px" }}
       >
         <div
+          ref={cardRef}
           id="profile-card"
-          onMouseMove={handleMouseMoveCard}
-          onMouseLeave={handleMouseLeaveCard}
+          onPointerEnter={handlePointerEnterCard}
+          onPointerMove={handlePointerMoveCard}
+          onPointerLeave={handlePointerLeaveCard}
           className="relative w-64 h-64 sm:w-72 sm:h-72 md:w-88 md:h-88 aspect-square group cursor-pointer"
           style={{
             transformStyle: "preserve-3d",
-            transform: `rotateX(${profileCardTilt.rotateX}deg) rotateY(${profileCardTilt.rotateY}deg)`,
-            transition: "transform 0.15s cubic-bezier(0.23, 1, 0.32, 1)",
           }}
         >
           {/* Card Background Layer */}

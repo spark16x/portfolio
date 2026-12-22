@@ -17,7 +17,7 @@ export default function Footer() {
         </a>
         <a
           className="font-label-sm text-label-sm text-secondary hover:text-crimson transition-all hover:underline nav-link"
-          href="https://instagram.com/spark16.x"
+          href="https://instagram.com/spark16x"
           target="_blank"
           rel="noopener noreferrer"
         >

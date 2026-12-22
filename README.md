@@ -115,7 +115,7 @@ portfolio/
 
 **Spark (Pratham Vig)**
 - **GitHub**: [@spark16x](https://github.com/spark16x)
-- **Instagram**: [@spark16.x](https://instagram.com/spark16.x)
+- **Instagram**: [@spark16x](https://instagram.com/spark16x)
 - **Email**: [spark2009971@gmail.com](mailto:spark2009971@gmail.com)
 - **Fiverr**: [Hire Me](https://www.fiverr.com/s/Q7Lj2de)
 

@@ -266,6 +266,5 @@
 .tilt-card {
   transform-style: preserve-3d;
   will-change: transform;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
+  transition-property: border-color, box-shadow, background-color, opacity;
 }
