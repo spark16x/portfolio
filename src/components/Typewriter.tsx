@@ -47,7 +47,7 @@ export default function Typewriter({ className = "" }: TypewriterProps) {
 
   return (
     <span
-      className={`bg-primary text-on-primary px-2 inline-block typing cursor-blink ${className}`}
+      className={`bg-crimson text-white px-2 inline-block typing cursor-blink ${className}`}
     >
       {text || "\u00A0"}
     </span>

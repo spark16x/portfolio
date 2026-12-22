@@ -15,7 +15,7 @@ export default function About({ theme = "dark" }: AboutProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-xl items-center">
         <div className="space-y-sm">
           <h2 className="font-headline-lg text-headline-lg text-on-surface">
-            About <span className="text-secondary">me</span>
+            About <span className="text-crimson">me</span>
           </h2>
           <div
             className="my-2"
@@ -30,7 +30,7 @@ export default function About({ theme = "dark" }: AboutProps) {
               dashGap={2}
               specks={15}
               color={isDark ? "#ffffff" : "#000000"}
-              accentColor={isDark ? "#ffffff" : "#000000"}
+              accentColor={isDark ? "#e11d48" : "#be123c"}
             />
           </div>
           <h3 className="font-headline-md text-headline-md text-secondary">
@@ -49,7 +49,7 @@ export default function About({ theme = "dark" }: AboutProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-md">
-          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all">
+          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 shadow-sm hover:shadow-md transition-all">
             <div className="text-display-xl-mobile font-display-xl-mobile text-primary">
               12th
             </div>
@@ -58,7 +58,7 @@ export default function About({ theme = "dark" }: AboutProps) {
             </div>
           </TiltCard>
 
-          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all">
+          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 shadow-sm hover:shadow-md transition-all">
             <div className="text-display-xl-mobile font-display-xl-mobile text-primary">
               AI
             </div>
@@ -67,7 +67,7 @@ export default function About({ theme = "dark" }: AboutProps) {
             </div>
           </TiltCard>
 
-          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant shadow-sm hover:shadow-md transition-all">
+          <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 shadow-sm hover:shadow-md transition-all">
             <div className="text-display-xl-mobile font-display-xl-mobile text-primary">
               Web
             </div>
@@ -76,9 +76,9 @@ export default function About({ theme = "dark" }: AboutProps) {
             </div>
           </TiltCard>
 
-          <TiltCard className="bg-primary p-lg rounded-xl shadow-xl flex flex-col justify-center">
-            <Rocket className="text-on-primary w-9 h-9 mb-sm" />
-            <div className="text-on-primary font-headline-md text-headline-md">
+          <TiltCard className="bg-crimson p-lg rounded-xl shadow-xl shadow-crimson/20 flex flex-col justify-center">
+            <Rocket className="text-white w-9 h-9 mb-sm" />
+            <div className="text-white font-headline-md text-headline-md">
               Shipping Ideas
             </div>
           </TiltCard>

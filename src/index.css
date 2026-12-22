@@ -10,7 +10,7 @@
   }
 
   body {
-    @apply font-body-md overflow-x-hidden selection:bg-primary selection:text-on-primary bg-background text-on-surface antialiased;
+    @apply font-body-md overflow-x-hidden selection:bg-crimson selection:text-white bg-background text-on-surface antialiased;
   }
 
   :root {
@@ -57,6 +57,9 @@
     --color-inverse-on-surface: #f0f1f2;
     --color-inverse-primary: #c6c6c6;
     --color-surface-tint: #5e5e5e;
+    --color-crimson: #be123c;
+    --color-crimson-bright: #e11d48;
+    --color-crimson-soft: rgba(190, 18, 60, 0.12);
   }
 
   .dark {
@@ -103,6 +106,9 @@
     --color-inverse-on-surface: #18181b;
     --color-inverse-primary: #18181b;
     --color-surface-tint: #a1a1aa;
+    --color-crimson: #e11d48;
+    --color-crimson-bright: #f43f5e;
+    --color-crimson-soft: rgba(225, 29, 72, 0.16);
   }
 }
 
@@ -190,11 +196,11 @@
 }
 
 .btn-fill-inverse .btn-fill-bg {
-  background: var(--color-surface-container-highest);
+  background: var(--color-primary);
 }
 
 .btn-fill-primary .btn-fill-bg {
-  background: var(--color-primary);
+  background: var(--color-crimson);
 }
 
 .btn-fill:hover .btn-fill-bg {
@@ -203,33 +209,34 @@
 
 /* Hover text & icon color shifts */
 .btn-fill.btn-fill-inverse:hover {
-  color: var(--color-primary) !important;
+  color: var(--color-on-primary) !important;
 }
 
 .btn-fill.btn-fill-inverse:hover span,
 .btn-fill.btn-fill-inverse:hover i,
 .btn-fill.btn-fill-inverse:hover svg,
 .btn-fill.btn-fill-inverse:hover .material-symbols-outlined {
-  color: var(--color-primary) !important;
+  color: var(--color-on-primary) !important;
 }
 
 .btn-fill.btn-fill-primary:hover {
-  color: var(--color-on-primary) !important;
-  border-color: var(--color-primary) !important;
+  color: #ffffff !important;
+  border-color: var(--color-crimson) !important;
 }
 
 .btn-fill.btn-fill-primary:hover span,
 .btn-fill.btn-fill-primary:hover i,
 .btn-fill.btn-fill-primary:hover svg,
 .btn-fill.btn-fill-primary:hover .material-symbols-outlined {
-  color: var(--color-on-primary) !important;
+  color: #ffffff !important;
 }
 
 /* Typewriter cursor effect */
 .cursor-blink::after {
   content: "|";
   animation: blink 1s step-end infinite;
-  color: inherit;
+  color: #ffffff;
+  opacity: 0.9;
 }
 
 @keyframes blink {
@@ -249,6 +256,10 @@
 ::-webkit-scrollbar-thumb {
   background: var(--color-surface-container-highest);
   border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-crimson);
 }
 
 #profile-card,

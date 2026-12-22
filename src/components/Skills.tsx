@@ -56,7 +56,7 @@ export default function Skills() {
     <section ref={sectionRef} className="py-xl" id="skills">
       <div className="text-center mb-xl">
         <h2 className="font-headline-lg text-headline-lg text-on-surface">
-          Creative Skills
+          Creative <span className="text-crimson">Skills</span>
         </h2>
         <p className="text-secondary font-body-md">
           The tools and technologies I use to bring ideas to life.
@@ -65,8 +65,8 @@ export default function Skills() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-md">
         {/* Frontend */}
-        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-primary/30 transition-colors shadow-sm">
-          <Code className="text-primary mb-sm w-8 h-8" />
+        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 transition-colors shadow-sm">
+          <Code className="text-crimson mb-sm w-8 h-8" />
           <h3 className="font-headline-md text-headline-md mb-md text-on-surface">
             Frontend
           </h3>
@@ -79,7 +79,7 @@ export default function Skills() {
                 </div>
                 <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
                   <div
-                    className="h-2 rounded-full bg-primary transition-all duration-1000 ease-out"
+                    className="h-2 rounded-full bg-crimson transition-all duration-1000 ease-out"
                     style={{ width: inView ? skill.level : "0%" }}
                   />
                 </div>
@@ -89,8 +89,8 @@ export default function Skills() {
         </TiltCard>
 
         {/* Backend */}
-        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-primary/30 transition-colors shadow-sm">
-          <Server className="text-primary mb-sm w-8 h-8" />
+        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 transition-colors shadow-sm">
+          <Server className="text-crimson mb-sm w-8 h-8" />
           <h3 className="font-headline-md text-headline-md mb-md text-on-surface">
             Backend
           </h3>
@@ -103,7 +103,7 @@ export default function Skills() {
                 </div>
                 <div className="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
                   <div
-                    className="h-2 rounded-full bg-primary transition-all duration-1000 ease-out"
+                    className="h-2 rounded-full bg-crimson transition-all duration-1000 ease-out"
                     style={{ width: inView ? skill.level : "0%" }}
                   />
                 </div>
@@ -113,8 +113,8 @@ export default function Skills() {
         </TiltCard>
 
         {/* Tools & Stack */}
-        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-primary/30 transition-colors shadow-sm">
-          <Terminal className="text-primary mb-sm w-8 h-8" />
+        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 transition-colors shadow-sm">
+          <Terminal className="text-crimson mb-sm w-8 h-8" />
           <h3 className="font-headline-md text-headline-md mb-md text-on-surface">
             Tools &amp; Creative Stack
           </h3>
@@ -122,7 +122,7 @@ export default function Skills() {
             {tools.map((tool) => (
               <span
                 key={tool}
-                className="bg-surface-container text-secondary px-sm py-1 rounded-full text-label-sm font-label-sm"
+                className="bg-surface-container text-secondary hover:text-crimson border border-transparent hover:border-crimson/30 transition-colors px-sm py-1 rounded-full text-label-sm font-label-sm"
               >
                 {tool}
               </span>

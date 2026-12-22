@@ -84,12 +84,12 @@ export default function AtmosphericBlurs() {
       {/* Atmospheric Blurs */}
       <div
         ref={blur1Ref}
-        className="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-secondary-container/30 blur-[120px] -z-10 animate-float pointer-events-none"
+        className="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-crimson/15 dark:bg-crimson/20 blur-[130px] -z-10 animate-float pointer-events-none"
         data-parallax-speed="-35"
       />
       <div
         ref={blur2Ref}
-        className="fixed bottom-[10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-tertiary-fixed/30 blur-[100px] -z-10 animate-float pointer-events-none"
+        className="fixed bottom-[10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-crimson-bright/10 dark:bg-crimson/15 blur-[110px] -z-10 animate-float pointer-events-none"
         style={{ animationDelay: "-6s" }}
         data-parallax-speed="30"
       />

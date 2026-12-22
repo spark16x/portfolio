@@ -67,7 +67,7 @@ export default function Hero() {
 
       <div className="relative z-10 flex-1 space-y-md">
         <p className="font-headline-md text-headline-md text-on-surface">
-          Hi, It's <span className="font-bold">Spark</span>
+          Hi, It's <span className="font-bold text-crimson">Spark</span>
         </p>
         <h1 className="font-display-xl-mobile md:font-display-xl text-display-xl-mobile md:text-display-xl max-w-2xl leading-tight text-on-surface">
           I'm a <br />
@@ -85,7 +85,7 @@ export default function Hero() {
             target="_blank"
             rel="noopener noreferrer"
             variant="inverse"
-            className="bg-primary text-on-primary px-xl py-md rounded-full font-label-sm text-label-sm active:scale-95 shadow-md inline-block text-center"
+            className="bg-crimson text-white px-xl py-md rounded-full font-label-sm text-label-sm active:scale-95 shadow-md shadow-crimson/25 inline-block text-center"
           >
             <span>Let's work together</span>
           </MagneticButton>
@@ -131,7 +131,7 @@ export default function Hero() {
         >
           {/* Card Background Layer */}
           <div
-            className="absolute inset-0 bg-primary-container border border-outline-variant rounded-3xl shadow-2xl transition-transform duration-500"
+            className="absolute inset-0 bg-crimson/90 border border-crimson/40 rounded-3xl shadow-2xl shadow-crimson/20 transition-transform duration-500"
             style={{ transform: "translateZ(-35px) rotate(6deg)" }}
           />
 
@@ -150,17 +150,17 @@ export default function Hero() {
 
           {/* Floating Badges */}
           <div
-            className="absolute -top-3 -left-3 md:-top-4 md:-left-4 glass px-4 py-2 rounded-full shadow-2xl text-xs font-bold font-code text-primary flex items-center gap-2 border border-outline-variant pointer-events-none z-20"
+            className="absolute -top-3 -left-3 md:-top-4 md:-left-4 glass px-4 py-2 rounded-full shadow-2xl text-xs font-bold font-code text-primary flex items-center gap-2 border border-crimson/30 pointer-events-none z-20"
             style={{ transform: "translateZ(55px)" }}
           >
-            <Code className="w-4 h-4 text-primary" /> Web Dev
+            <Code className="w-4 h-4 text-crimson" /> Web Dev
           </div>
 
           <div
-            className="absolute -bottom-3 -right-3 md:-bottom-4 md:-right-4 glass px-4 py-2 rounded-full shadow-2xl text-xs font-bold font-code text-primary flex items-center gap-2 border border-outline-variant pointer-events-none z-20"
+            className="absolute -bottom-3 -right-3 md:-bottom-4 md:-right-4 glass px-4 py-2 rounded-full shadow-2xl text-xs font-bold font-code text-primary flex items-center gap-2 border border-crimson/30 pointer-events-none z-20"
             style={{ transform: "translateZ(65px)" }}
           >
-            <Bot className="w-4 h-4 text-primary" /> AI Builder
+            <Bot className="w-4 h-4 text-crimson" /> AI Builder
           </div>
         </div>
       </div>

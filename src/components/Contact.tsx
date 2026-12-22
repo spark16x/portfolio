@@ -15,7 +15,7 @@ export default function Contact() {
 
         <div className="relative z-10">
           <h2 className="font-display-xl-mobile md:font-headline-lg text-display-xl-mobile md:text-headline-lg mb-md text-on-surface">
-            Let's build something <span className="text-secondary">amazing</span>
+            Let's build something <span className="text-crimson">amazing</span>
           </h2>
           <p className="text-secondary font-body-lg mb-xl">
             Have an idea or project? I’d love to collaborate and turn it into a
@@ -56,7 +56,7 @@ export default function Contact() {
               target="_blank"
               rel="noopener noreferrer"
               variant="inverse"
-              className="px-xl py-md rounded-full bg-primary text-on-primary active:scale-95 font-label-sm shadow-md"
+              className="px-xl py-md rounded-full bg-crimson text-white active:scale-95 font-label-sm shadow-md shadow-crimson/25"
             >
               <span>Hire Me</span>
             </MagneticButton>

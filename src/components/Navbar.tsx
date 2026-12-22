@@ -60,7 +60,7 @@ export default function Navbar({
           id="nav-logo"
           className="font-headline-md text-headline-md font-bold tracking-tighter text-on-surface"
         >
-          Spark.
+          Spark<span className="text-crimson">.</span>
         </a>
 
         {/* Desktop Links */}
@@ -74,8 +74,8 @@ export default function Navbar({
                 onClick={(e) => handleNavClick(e, item.href)}
                 className={`font-body-md text-body-md transition-all nav-link ${
                   isActive
-                    ? "text-primary font-bold border-b-2 border-primary pb-1"
-                    : "text-secondary hover:text-primary"
+                    ? "text-crimson font-bold border-b-2 border-crimson pb-1"
+                    : "text-secondary hover:text-crimson"
                 }`}
               >
                 {item.label}
@@ -95,7 +95,7 @@ export default function Navbar({
             target="_blank"
             rel="noopener noreferrer"
             variant="inverse"
-            className="bg-primary text-on-primary px-lg py-xs rounded-full font-label-sm text-label-sm active:scale-95 shadow-sm"
+            className="bg-crimson text-white px-lg py-xs rounded-full font-label-sm text-label-sm active:scale-95 shadow-sm shadow-crimson/25"
           >
             <span>Hire Me</span>
           </MagneticButton>
@@ -128,8 +128,8 @@ export default function Navbar({
                 onClick={(e) => handleNavClick(e, item.href)}
                 className={`font-body-md text-body-md transition-all py-1 ${
                   isActive
-                    ? "text-primary font-bold pl-2 border-l-2 border-primary"
-                    : "text-secondary hover:text-primary"
+                    ? "text-crimson font-bold pl-2 border-l-2 border-crimson"
+                    : "text-secondary hover:text-crimson"
                 }`}
               >
                 {item.label}

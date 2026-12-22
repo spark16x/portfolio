@@ -7,7 +7,7 @@ export default function Clients() {
     <section className="py-xl" id="clients">
       <div className="text-center mb-xl">
         <h2 className="font-headline-lg text-headline-lg text-on-surface">
-          Clients &amp; Products
+          Clients &amp; <span className="text-crimson">Products</span>
         </h2>
         <p className="text-secondary font-body-md">
           SaaS products I've launched and brands I've helped grow.
@@ -16,7 +16,7 @@ export default function Clients() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-md max-w-4xl mx-auto">
         {/* AYD Sports Academy */}
-        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-primary/30 transition-all shadow-sm hover:shadow-md flex flex-col justify-between group">
+        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 transition-all shadow-sm hover:shadow-md flex flex-col justify-between group">
           <div>
             <div className="flex items-center justify-between mb-md">
               <div className="flex items-center gap-sm">
@@ -70,14 +70,14 @@ export default function Clients() {
             href="https://aydsportsacademy.org.in"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-xs text-primary font-bold hover:gap-sm transition-all duration-200 group-hover:opacity-80"
+            className="inline-flex items-center gap-xs text-crimson font-bold hover:gap-sm transition-all duration-200 group-hover:opacity-85"
           >
             Visit Live Site <ArrowRight className="w-4 h-4" />
           </a>
         </TiltCard>
 
         {/* Arcfuse */}
-        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-primary/30 transition-all shadow-sm hover:shadow-md flex flex-col justify-between group">
+        <TiltCard className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant hover:border-crimson/40 transition-all shadow-sm hover:shadow-md flex flex-col justify-between group">
           <div>
             <div className="flex items-center justify-between mb-md">
               <div className="flex items-center gap-sm">
@@ -118,7 +118,7 @@ export default function Clients() {
             href="https://arcfuse.vercel.app"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-xs text-primary font-bold hover:gap-sm transition-all duration-200 group-hover:opacity-80"
+            className="inline-flex items-center gap-xs text-crimson font-bold hover:gap-sm transition-all duration-200 group-hover:opacity-85"
           >
             Visit Live Site <ArrowRight className="w-4 h-4" />
           </a>

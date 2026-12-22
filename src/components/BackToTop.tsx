@@ -41,9 +41,9 @@ export default function BackToTop() {
         onClick={scrollToTop}
         ariaLabel="Back to top"
         variant="inverse"
-        className="bg-primary text-on-primary w-12 h-12 rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-90"
+        className="bg-crimson text-white w-12 h-12 rounded-full shadow-2xl shadow-crimson/30 flex items-center justify-center hover:scale-110 active:scale-90"
       >
-        <ArrowUp className="w-5 h-5 text-on-primary transition-colors" />
+        <ArrowUp className="w-5 h-5 text-white transition-colors" />
       </MagneticButton>
     </div>
   );

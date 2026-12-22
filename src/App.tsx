@@ -73,13 +73,13 @@ export default function App() {
         }}
       >
         <ClickSpark
-          sparkColor={theme === "dark" ? "#fff" : "#000"}
+          sparkColor={theme === "dark" ? "#e11d48" : "#be123c"}
           sparkSize={10}
           sparkRadius={15}
           sparkCount={8}
           duration={400}
         >
-          <div className="min-h-screen bg-background text-on-surface font-body-md overflow-x-hidden selection:bg-primary selection:text-on-primary">
+          <div className="min-h-screen bg-background text-on-surface font-body-md overflow-x-hidden selection:bg-crimson selection:text-white">
             <AtmosphericBlurs />
             <Navbar
               activeSection={activeSection}
@@ -100,9 +100,9 @@ export default function App() {
                   fontWeight={800}
                   letterSpacing={2}
                   uppercase
-                  color={theme === "dark" ? "#ffffff" : "#000000"}
+                  color="#ffffff"
                   ribbon
-                  ribbonColor={theme === "dark" ? "#5227FF" : "#E8E2FF"}
+                  ribbonColor={theme === "dark" ? "#e11d48" : "#be123c"}
                   ribbonWidth={86}
                   pauseOnHover
                 />

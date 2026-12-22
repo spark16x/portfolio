@@ -54,7 +54,10 @@ export default {
         "inverse-surface": "var(--color-inverse-surface)",
         "error": "#ba1a1a",
         "on-secondary-fixed-variant": "var(--color-on-secondary-fixed-variant)",
-        "tertiary": "var(--color-tertiary)"
+        "tertiary": "var(--color-tertiary)",
+        "crimson": "var(--color-crimson)",
+        "crimson-bright": "var(--color-crimson-bright)",
+        "crimson-soft": "var(--color-crimson-soft)"
       },
       borderRadius: {
         "DEFAULT": "0.25rem",

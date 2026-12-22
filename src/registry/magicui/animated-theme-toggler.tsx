@@ -97,7 +97,7 @@ export function AnimatedThemeToggler({
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
       className={cn(
-        "relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest text-primary transition-all duration-200 hover:bg-surface-container active:scale-95 focus:outline-none",
+        "relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant bg-surface-container-lowest text-primary transition-all duration-200 hover:border-crimson/50 hover:text-crimson hover:bg-crimson-soft active:scale-95 focus:outline-none",
         className,
       )}
       {...props}
