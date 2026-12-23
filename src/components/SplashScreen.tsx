@@ -268,16 +268,20 @@ export default function SplashScreen() {
     let smoothProgress = 0;
     let lastTimestamp = performance.now();
     let playbackStarted = false;
+    let effectActive = true;
 
     const ensureVideoPlaying = () => {
-      if (isFinishedRef.current || !video) return;
+      if (!effectActive || isFinishedRef.current || !video) return;
       video.muted = true;
-      void video.play().catch(() => {
+      void video.play().catch((err: unknown) => {
+        if (!effectActive || isFinishedRef.current) return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setUseCanvasFallback(true);
       });
     };
 
     const handleReady = () => {
+      if (!effectActive) return;
       if (!playbackStarted) {
         playbackStarted = true;
         setIsReady(true);
@@ -287,10 +291,12 @@ export default function SplashScreen() {
     };
 
     const handleEnded = () => {
+      if (!effectActive) return;
       finishSplash();
     };
 
     const handleError = () => {
+      if (!effectActive || isFinishedRef.current) return;
       setUseCanvasFallback(true);
     };
 
@@ -307,7 +313,7 @@ export default function SplashScreen() {
     }
 
     const tick = (now: number) => {
-      if (isFinishedRef.current) return;
+      if (!effectActive || isFinishedRef.current) return;
 
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
       lastTimestamp = now;
@@ -342,12 +348,13 @@ export default function SplashScreen() {
     rafIdRef.current = requestAnimationFrame(tick);
 
     const safetyTimer = window.setTimeout(() => {
-      if (!isFinishedRef.current) {
+      if (effectActive && !isFinishedRef.current) {
         finishSplash();
       }
     }, FALLBACK_DURATION_MS + 3500);
 
     return () => {
+      effectActive = false;
       window.clearTimeout(safetyTimer);
       window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("keydown", unlockAudio);
