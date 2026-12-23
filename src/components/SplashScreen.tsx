@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
 const VIDEO_PATH = "/assets/video/splash.mp4";
-const POSTER_PATH = "/Frames/frame_001.png";
+const POSTER_PATH = "/Frames/frame_001.webp";
 const AUDIO_PATH = "/audio/spark.mp3";
 
 const TOTAL_FRAMES = 100;
@@ -380,7 +380,7 @@ export default function SplashScreen() {
     const frames = new Array<ImageBitmap | null>(TOTAL_FRAMES).fill(null);
 
     const loadFrame = async (index: number) => {
-      const url = `/Frames/frame_${String(index + 1).padStart(3, "0")}.png`;
+      const url = `/Frames/frame_${String(index + 1).padStart(3, "0")}.webp`;
       try {
         const res = await fetch(url);
         const blob = await res.blob();
