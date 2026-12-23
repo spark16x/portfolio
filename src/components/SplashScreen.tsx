@@ -6,10 +6,23 @@ const POSTER_PATH = "/Frames/frame_001.webp";
 const AUDIO_PATH = "/audio/spark.mp3";
 
 const TOTAL_FRAMES = 100;
-const FALLBACK_DURATION_MS = 9800;
+const FALLBACK_DURATION_MS = 9960;
 const EXIT_DURATION_MS = 850;
-const AUDIO_FADE_IN_MS = 280;
 const AUDIO_FADE_OUT_MS = 550;
+
+// Exact inverse of t(n) = a*n + b*n^2 used to mux splash.mp4 so the canvas fallback
+// hits the exact same climax peak at 7.5s-7.6s (frame 66) as spark.mp3.
+const MAP_A = 0.1484848485;
+const MAP_B = -0.0005050505;
+const MAX_MAPPED_TIME = MAP_A * (TOTAL_FRAMES - 1) + MAP_B * (TOTAL_FRAMES - 1) * (TOTAL_FRAMES - 1);
+
+function timeToFrameIndex(seconds: number): number {
+  const clamped = Math.max(0, Math.min(MAX_MAPPED_TIME, seconds));
+  // Solve b*n^2 + a*n - clamped = 0 for the valid monotonic root in [0, 99]
+  const disc = Math.max(0, MAP_A * MAP_A + 4 * MAP_B * clamped);
+  const n = (-MAP_A + Math.sqrt(disc)) / (2 * MAP_B);
+  return Math.max(0, Math.min(TOTAL_FRAMES - 1, n));
+}
 
 export default function SplashScreen() {
   const [isVisible, setIsVisible] = useState<boolean>(true);
@@ -17,6 +30,7 @@ export default function SplashScreen() {
   const [isHiding, setIsHiding] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [needsAudioUnlock, setNeedsAudioUnlock] = useState(false);
   const [useCanvasFallback, setUseCanvasFallback] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -26,137 +40,114 @@ export default function SplashScreen() {
 
   const isFinishedRef = useRef(false);
   const isMutedRef = useRef(false);
+  const needsUnlockRef = useRef(false);
   const rafIdRef = useRef<number | null>(null);
-  const audioFadeRafRef = useRef<number | null>(null);
+  const fadeRafRef = useRef<number | null>(null);
   const exitTimeoutRef = useRef<number | null>(null);
+  const useCanvasFallbackRef = useRef(false);
 
-  const cancelAudioFade = useCallback(() => {
-    if (audioFadeRafRef.current !== null) {
-      cancelAnimationFrame(audioFadeRafRef.current);
-      audioFadeRafRef.current = null;
+  useEffect(() => {
+    useCanvasFallbackRef.current = useCanvasFallback;
+  }, [useCanvasFallback]);
+
+  const cancelFade = useCallback(() => {
+    if (fadeRafRef.current !== null) {
+      cancelAnimationFrame(fadeRafRef.current);
+      fadeRafRef.current = null;
     }
   }, []);
 
-  const rampAudioVolume = useCallback(
-    (targetVolume: number, durationMs: number, onComplete?: () => void) => {
-      const audio = audioRef.current;
-      if (!audio) {
-        onComplete?.();
-        return;
-      }
+  const getActiveMedia = useCallback((): HTMLMediaElement | null => {
+    return useCanvasFallbackRef.current ? audioRef.current : videoRef.current;
+  }, []);
 
-      cancelAudioFade();
+  const fadeOutAndStop = useCallback(
+    (media: HTMLMediaElement | null) => {
+      if (!media || media.paused || media.muted) return;
+      cancelFade();
 
-      const startVolume = audio.volume;
+      const startVolume = media.volume;
       const startTime = performance.now();
 
       const step = (now: number) => {
-        const t = Math.min(1, (now - startTime) / Math.max(1, durationMs));
+        const t = Math.min(1, (now - startTime) / Math.max(1, AUDIO_FADE_OUT_MS));
         const eased = 1 - Math.pow(1 - t, 3);
-        const nextVol = Math.max(
-          0,
-          Math.min(1, startVolume + (targetVolume - startVolume) * eased),
-        );
-
+        const nextVol = Math.max(0, Math.min(1, startVolume * (1 - eased)));
         try {
-          audio.volume = nextVol;
+          media.volume = nextVol;
         } catch {
           // Ignore mobile browsers where volume is read-only.
         }
 
         if (t < 1) {
-          audioFadeRafRef.current = requestAnimationFrame(step);
+          fadeRafRef.current = requestAnimationFrame(step);
         } else {
-          audioFadeRafRef.current = null;
-          onComplete?.();
+          fadeRafRef.current = null;
+          media.pause();
         }
       };
 
-      audioFadeRafRef.current = requestAnimationFrame(step);
+      fadeRafRef.current = requestAnimationFrame(step);
     },
-    [cancelAudioFade],
+    [cancelFade],
   );
 
-  const startAudio = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio || isFinishedRef.current) return;
+  const unlockSoundNow = useCallback(async (): Promise<boolean> => {
+    if (isFinishedRef.current || isMutedRef.current) return false;
+    const media = getActiveMedia();
+    if (!media) return false;
 
-    audio.muted = isMutedRef.current;
-
-    const video = videoRef.current;
-    if (video && Number.isFinite(video.currentTime)) {
-      const drift = Math.abs(audio.currentTime - video.currentTime);
-      if (drift > 0.15 && video.currentTime < (audio.duration || 10)) {
-        try {
-          audio.currentTime = video.currentTime;
-        } catch {
-          // Ignore seeking before metadata loads.
-        }
-      }
+    try {
+      media.muted = false;
+      media.volume = 1;
+      await media.play();
+      needsUnlockRef.current = false;
+      setNeedsAudioUnlock(false);
+      return true;
+    } catch {
+      return false;
     }
-
-    if (audio.paused) {
-      try {
-        audio.volume = 0;
-      } catch {
-        // Ignore read-only volume.
-      }
-      void audio
-        .play()
-        .then(() => {
-          if (!isFinishedRef.current && !isMutedRef.current) {
-            rampAudioVolume(1, AUDIO_FADE_IN_MS);
-          }
-        })
-        .catch(() => {
-          // Autoplay with sound may wait for first user gesture.
-        });
-    } else if (!isMutedRef.current && audio.volume < 0.99) {
-      rampAudioVolume(1, AUDIO_FADE_IN_MS);
-    }
-  }, [rampAudioVolume]);
-
-  const fadeOutAndStopAudio = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    if (audio.paused) {
-      try {
-        audio.currentTime = 0;
-      } catch {
-        // Ignore seeking errors.
-      }
-      return;
-    }
-
-    rampAudioVolume(0, AUDIO_FADE_OUT_MS, () => {
-      audio.pause();
-      try {
-        audio.currentTime = 0;
-      } catch {
-        // Ignore seeking errors.
-      }
-    });
-  }, [rampAudioVolume]);
+  }, [getActiveMedia]);
 
   const toggleMute = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
 
+      const media = getActiveMedia();
+
+      // If browser blocked autoplay and user tapped the sound prompt, unmute immediately.
+      if (needsUnlockRef.current && !isMutedRef.current) {
+        void unlockSoundNow();
+        return;
+      }
+
       setIsMuted((previous) => {
         const next = !previous;
         isMutedRef.current = next;
 
-        const audio = audioRef.current;
-        if (audio) {
+        if (media) {
+          cancelFade();
           if (next) {
-            rampAudioVolume(0, 180, () => {
-              audio.muted = true;
-            });
+            media.muted = true;
+            needsUnlockRef.current = false;
+            setNeedsAudioUnlock(false);
           } else {
-            audio.muted = false;
+            media.muted = false;
+            try {
+              media.volume = 1;
+            } catch {
+              // Ignore read-only volume.
+            }
             if (!isFinishedRef.current) {
-              startAudio();
+              void media
+                .play()
+                .then(() => {
+                  needsUnlockRef.current = false;
+                  setNeedsAudioUnlock(false);
+                })
+                .catch(() => {
+                  // Will retry on next gesture.
+                });
             }
           }
         }
@@ -164,7 +155,7 @@ export default function SplashScreen() {
         return next;
       });
     },
-    [rampAudioVolume, startAudio],
+    [cancelFade, getActiveMedia, unlockSoundNow],
   );
 
   const finishSplash = useCallback(() => {
@@ -180,15 +171,16 @@ export default function SplashScreen() {
       progressBarRef.current.style.transform = "scaleX(1)";
     }
 
-    fadeOutAndStopAudio();
+    fadeOutAndStop(getActiveMedia());
+    setNeedsAudioUnlock(false);
     setIsHiding(true);
 
     exitTimeoutRef.current = window.setTimeout(() => {
       setIsVisible(false);
     }, EXIT_DURATION_MS);
-  }, [fadeOutAndStopAudio]);
+  }, [fadeOutAndStop, getActiveMedia]);
 
-  // Prevent background scrolling while splash is active without causing scrollbar layout shift
+  // Prevent background scrolling while splash is active without layout shift
   useEffect(() => {
     if (!isVisible || isHiding) return;
 
@@ -242,7 +234,39 @@ export default function SplashScreen() {
     return () => window.clearTimeout(hintTimer);
   }, [isVisible]);
 
-  // Primary 60fps hardware-accelerated video playback + damped progress loop
+  // Persistent gesture-unlock loop so the very first interaction forces audio on
+  useEffect(() => {
+    if (!isVisible || isHiding) return;
+
+    const tryUnlock = () => {
+      if (isFinishedRef.current || isMutedRef.current) return;
+      const media = getActiveMedia();
+      if (!media) return;
+      if (!media.muted && !media.paused && !needsUnlockRef.current) return;
+
+      void unlockSoundNow();
+    };
+
+    const events = [
+      "pointerdown",
+      "touchstart",
+      "mousedown",
+      "keydown",
+      "click",
+    ] as const;
+
+    events.forEach((evt) => {
+      window.addEventListener(evt, tryUnlock, { capture: true, passive: true });
+    });
+
+    return () => {
+      events.forEach((evt) => {
+        window.removeEventListener(evt, tryUnlock, { capture: true });
+      });
+    };
+  }, [isVisible, isHiding, getActiveMedia, unlockSoundNow]);
+
+  // Primary 60fps video playback with embedded frame-accurate synced audio
   useEffect(() => {
     if (!isVisible || useCanvasFallback) return;
 
@@ -260,33 +284,54 @@ export default function SplashScreen() {
     const video = videoRef.current;
     if (!video) return;
 
-    startAudio();
-    const unlockAudio = () => startAudio();
-    window.addEventListener("pointerdown", unlockAudio, { once: true });
-    window.addEventListener("keydown", unlockAudio, { once: true });
-
     let smoothProgress = 0;
     let lastTimestamp = performance.now();
-    let playbackStarted = false;
+    let playbackAttempted = false;
     let effectActive = true;
 
-    const ensureVideoPlaying = () => {
-      if (!effectActive || isFinishedRef.current || !video) return;
-      video.muted = true;
-      void video.play().catch((err: unknown) => {
+    const attemptAutoplay = async () => {
+      if (!effectActive || isFinishedRef.current) return;
+
+      // 1) Force unmuted playback first so embedded audio starts locked to frame 0.
+      if (!isMutedRef.current) {
+        try {
+          video.muted = false;
+          video.volume = 1;
+          await video.play();
+          if (!effectActive) return;
+          needsUnlockRef.current = false;
+          setNeedsAudioUnlock(false);
+          setIsReady(true);
+          return;
+        } catch (err: unknown) {
+          if (!effectActive || isFinishedRef.current) return;
+          if (err instanceof DOMException && err.name === "AbortError") return;
+          // Autoplay with sound was blocked by the browser; start visuals immediately
+          // and mark sound to unlock automatically on the first gesture.
+          needsUnlockRef.current = true;
+          setNeedsAudioUnlock(true);
+        }
+      }
+
+      // 2) Fall back to muted video playback so animation starts right away with zero delay.
+      try {
+        video.muted = true;
+        await video.play();
+        if (!effectActive) return;
+        setIsReady(true);
+      } catch (err: unknown) {
         if (!effectActive || isFinishedRef.current) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         setUseCanvasFallback(true);
-      });
+      }
     };
 
     const handleReady = () => {
       if (!effectActive) return;
-      if (!playbackStarted) {
-        playbackStarted = true;
-        setIsReady(true);
-        ensureVideoPlaying();
-        startAudio();
+      setIsReady(true);
+      if (!playbackAttempted) {
+        playbackAttempted = true;
+        void attemptAutoplay();
       }
     };
 
@@ -302,14 +347,14 @@ export default function SplashScreen() {
 
     video.addEventListener("loadeddata", handleReady);
     video.addEventListener("canplay", handleReady);
-    video.addEventListener("playing", handleReady);
     video.addEventListener("ended", handleEnded);
     video.addEventListener("error", handleError);
 
     if (video.readyState >= 2) {
       handleReady();
     } else {
-      ensureVideoPlaying();
+      playbackAttempted = true;
+      void attemptAutoplay();
     }
 
     const tick = (now: number) => {
@@ -356,12 +401,8 @@ export default function SplashScreen() {
     return () => {
       effectActive = false;
       window.clearTimeout(safetyTimer);
-      window.removeEventListener("pointerdown", unlockAudio);
-      window.removeEventListener("keydown", unlockAudio);
-
       video.removeEventListener("loadeddata", handleReady);
       video.removeEventListener("canplay", handleReady);
-      video.removeEventListener("playing", handleReady);
       video.removeEventListener("ended", handleEnded);
       video.removeEventListener("error", handleError);
 
@@ -370,9 +411,9 @@ export default function SplashScreen() {
         rafIdRef.current = null;
       }
     };
-  }, [isVisible, useCanvasFallback, finishSplash, startAudio]);
+  }, [isVisible, useCanvasFallback, finishSplash]);
 
-  // Resilient GPU-accelerated <canvas> fallback if video playback is unavailable
+  // Resilient <canvas> fallback synchronized directly to audio.currentTime
   useEffect(() => {
     if (!isVisible || !useCanvasFallback) return;
 
@@ -417,7 +458,27 @@ export default function SplashScreen() {
     };
 
     void loadAll();
-    startAudio();
+
+    // Force-play audio immediately for fallback sync
+    const audio = audioRef.current;
+    if (audio && !isMutedRef.current) {
+      audio.muted = false;
+      try {
+        audio.volume = 1;
+      } catch {
+        // Ignore read-only volume.
+      }
+      void audio
+        .play()
+        .then(() => {
+          needsUnlockRef.current = false;
+          setNeedsAudioUnlock(false);
+        })
+        .catch(() => {
+          needsUnlockRef.current = true;
+          setNeedsAudioUnlock(true);
+        });
+    }
 
     let startTime: number | null = null;
 
@@ -425,9 +486,14 @@ export default function SplashScreen() {
       if (cancelled || isFinishedRef.current) return;
       if (startTime === null) startTime = now;
 
-      const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / FALLBACK_DURATION_MS);
-      const exactFrame = progress * (TOTAL_FRAMES - 1);
+      const audioEl = audioRef.current;
+      const elapsedSeconds =
+        audioEl && !audioEl.paused && audioEl.currentTime > 0
+          ? audioEl.currentTime
+          : (now - startTime) / 1000;
+
+      const progress = Math.min(1, elapsedSeconds / (FALLBACK_DURATION_MS / 1000));
+      const exactFrame = timeToFrameIndex(elapsedSeconds);
       const baseIndex = Math.floor(exactFrame);
       const nextIndex = Math.min(TOTAL_FRAMES - 1, baseIndex + 1);
       const blend = exactFrame - baseIndex;
@@ -472,11 +538,11 @@ export default function SplashScreen() {
         if (f) f.close();
       });
     };
-  }, [isVisible, useCanvasFallback, finishSplash, startAudio]);
+  }, [isVisible, useCanvasFallback, finishSplash]);
 
   useEffect(() => {
     return () => {
-      cancelAudioFade();
+      cancelFade();
       if (exitTimeoutRef.current !== null) {
         window.clearTimeout(exitTimeoutRef.current);
       }
@@ -484,19 +550,23 @@ export default function SplashScreen() {
         cancelAnimationFrame(rafIdRef.current);
       }
     };
-  }, [cancelAudioFade]);
+  }, [cancelFade]);
 
   if (!isVisible) return null;
 
+  const showSoundBlocked = needsAudioUnlock && !isMuted && !isHiding;
+
   return (
     <>
-      <audio
-        ref={audioRef}
-        src={AUDIO_PATH}
-        preload="auto"
-        loop={false}
-        muted={isMuted}
-      />
+      {useCanvasFallback && (
+        <audio
+          ref={audioRef}
+          src={AUDIO_PATH}
+          preload="auto"
+          loop={false}
+          muted={isMuted}
+        />
+      )}
 
       <div
         id="splash"
@@ -519,37 +589,50 @@ export default function SplashScreen() {
           }
         `}
       >
-        {/* Sound control */}
+        {/* Sound control (highlights cleanly if browser blocks autoplay with audio) */}
         <button
           type="button"
           onClick={toggleMute}
-          aria-label={isMuted ? "Unmute splash sound" : "Mute splash sound"}
-          title={isMuted ? "Unmute sound" : "Mute sound"}
+          aria-label={
+            isMuted || showSoundBlocked
+              ? "Unmute splash sound"
+              : "Mute splash sound"
+          }
+          title={
+            isMuted || showSoundBlocked ? "Tap for sound" : "Mute sound"
+          }
           className={`
             absolute top-6 right-6 z-20
-            p-2.5 rounded-full
-            bg-white/10 hover:bg-white/20 active:scale-95
-            border border-white/15 hover:border-white/30
-            text-white backdrop-blur-md
+            flex items-center gap-2 rounded-full
+            border backdrop-blur-md active:scale-95
             transition-all duration-300 ease-out
-            focus:outline-none focus:ring-2 focus:ring-white/40
+            focus:outline-none focus:ring-2 focus:ring-crimson/60
+            ${
+              showSoundBlocked
+                ? "px-3.5 py-2 bg-crimson/25 hover:bg-crimson/35 border-crimson/60 text-white shadow-[0_0_20px_rgba(225,29,72,0.35)]"
+                : "p-2.5 bg-white/10 hover:bg-white/20 border-white/15 hover:border-white/30 text-white"
+            }
             ${isHiding ? "opacity-0 scale-90" : "opacity-100 scale-100"}
           `}
         >
-          {isMuted ? (
-            <VolumeX className="w-5 h-5 text-white/70" />
+          {isMuted || showSoundBlocked ? (
+            <VolumeX className="w-5 h-5 text-white/90" />
           ) : (
             <Volume2 className="w-5 h-5 text-white" />
           )}
+          {showSoundBlocked && (
+            <span className="text-xs font-medium tracking-wide whitespace-nowrap">
+              Tap for sound
+            </span>
+          )}
         </button>
 
-        {/* Direct GPU-promoted 60fps interpolated video */}
+        {/* Direct GPU-promoted 60fps video with sample-accurate embedded audio */}
         {!useCanvasFallback ? (
           <video
             ref={videoRef}
             src={VIDEO_PATH}
             poster={POSTER_PATH}
-            muted
             playsInline
             autoPlay
             preload="auto"
